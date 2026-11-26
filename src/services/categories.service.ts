@@ -53,6 +53,7 @@ export async function createCategory(payload: {
   image_url?: string
   parent_id?: string | null
   sort_order?: number
+  exchange_enabled?: boolean
   category_type?: CategoryType
 }) {
   const { data } = await api.post<ApiResponse<Category>>("/categories", payload)
@@ -69,7 +70,8 @@ export async function updateCategory(
     parent_id?: string | null
     sort_order?: number
     is_active?: boolean
-    category_type?: CategoryType
+    exchange_enabled?: boolean
+  category_type?: CategoryType
   }
 ) {
   const { data } = await api.put<ApiResponse<Category>>(`/categories/${id}`, payload)

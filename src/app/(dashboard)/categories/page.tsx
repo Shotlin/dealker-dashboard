@@ -80,6 +80,7 @@ interface CategoryFormData {
   parent_id: string;
   sort_order: string;
   is_active: boolean;
+  exchange_enabled: boolean;
 }
 
 const INITIAL_FORM: CategoryFormData = {
@@ -89,6 +90,7 @@ const INITIAL_FORM: CategoryFormData = {
   parent_id: "none",
   sort_order: "0",
   is_active: true,
+  exchange_enabled: false,
 };
 
 export default function CategoriesPage() {
@@ -165,6 +167,7 @@ export default function CategoriesPage() {
       parent_id: cat.parent_id ?? "none",
       sort_order: cat.sort_order.toString(),
       is_active: cat.is_active,
+      exchange_enabled: cat.exchange_enabled,
     });
     setDialogOpen(true);
   }, []);
@@ -178,6 +181,7 @@ export default function CategoriesPage() {
       parent_id: form.parent_id === "none" ? null : form.parent_id,
       sort_order: parseInt(form.sort_order, 10) || 0,
       is_active: form.is_active,
+      exchange_enabled: form.exchange_enabled,
     };
 
     if (editingId) {
@@ -393,6 +397,11 @@ export default function CategoriesPage() {
                 checked={form.is_active}
                 onCheckedChange={(v) => set("is_active", v)}
               />
+            </div>
+
+            <div className="flex items-center justify-between">
+              <Label htmlFor="cat-exchange">Allow exchange for this category</Label>
+              <Switch id="cat-exchange" checked={form.exchange_enabled} onCheckedChange={(v) => set("exchange_enabled", v)} />
             </div>
 
             <DialogFooter>
