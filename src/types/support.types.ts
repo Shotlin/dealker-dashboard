@@ -28,6 +28,13 @@ export interface SupportTicket {
   created_at: string
 }
 
+export interface SupportAttachment {
+  url: string
+  name?: string
+  type?: "IMAGE" | "FILE"
+  size?: number
+}
+
 export interface SupportMessage {
   id: string
   sender_type: "CUSTOMER" | "AGENT" | "SYSTEM"
@@ -35,6 +42,7 @@ export interface SupportMessage {
   sender_name: string | null
   body: string
   is_internal: boolean
+  attachments?: SupportAttachment[]
   created_at: string
 }
 

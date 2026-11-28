@@ -1,6 +1,6 @@
 import api from "@/lib/api"
 import type {
-  CannedReply, SupportAgent, SupportDetail, SupportFilters, SupportStats, SupportTicket,
+  CannedReply, SupportAgent, SupportAttachment, SupportDetail, SupportFilters, SupportStats, SupportTicket,
   TicketCategory, TicketPriority, TicketStatus,
 } from "@/types/support.types"
 
@@ -20,8 +20,8 @@ export const supportApi = {
   canned: () => api.get<{ data: CannedReply[] }>("/admin/support/canned-replies").then((r) => r.data.data),
   detail: (id: string) => api.get<{ data: SupportDetail }>(`/admin/support/tickets/${id}`).then((r) => r.data.data),
   markRead: (id: string) => api.post(`/admin/support/tickets/${id}/read`).then(() => undefined),
-  send: (id: string, body: string, internal: boolean) =>
-    api.post(`/admin/support/tickets/${id}/messages`, { body, internal }).then((r) => r.data.data),
+  send: (id: string, body: string, internal: boolean, attachments: SupportAttachment[] = []) =>
+    api.post(`/admin/support/tickets/${id}/messages`, { body, internal, ...(attachments.length ? { attachments } : {}) }).then((r) => r.data.data),
   update: (id: string, patch: { status?: TicketStatus; priority?: TicketPriority; category?: TicketCategory }) =>
     api.patch<{ data: SupportDetail }>(`/admin/support/tickets/${id}`, patch).then((r) => r.data.data),
   assign: (id: string, assigneeId: string | null) =>

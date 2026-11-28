@@ -3,7 +3,7 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { toast } from "sonner"
 import { supportApi } from "@/services/support.service"
-import type { SupportFilters } from "@/types/support.types"
+import type { SupportAttachment, SupportFilters } from "@/types/support.types"
 
 const POLL = 20_000
 
@@ -48,7 +48,8 @@ const errMsg = (e: unknown) =>
 export function useSendMessage(id: string) {
   const invalidate = useInvalidate()
   return useMutation({
-    mutationFn: ({ body, internal }: { body: string; internal: boolean }) => supportApi.send(id, body, internal),
+    mutationFn: ({ body, internal, attachments }: { body: string; internal: boolean; attachments?: SupportAttachment[] }) =>
+      supportApi.send(id, body, internal, attachments),
     onSuccess: invalidate,
     onError: (e) => toast.error(errMsg(e)),
   })

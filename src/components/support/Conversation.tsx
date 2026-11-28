@@ -1,7 +1,9 @@
 "use client"
 
 import { useEffect, useMemo, useRef, useState } from "react"
-import { ArrowLeft, Info, Lock, MessageSquareText, Send, StickyNote } from "lucide-react"
+import { ArrowLeft, FileText, ImageIcon, Info, Loader2, Lock, MessageSquareText, Paperclip, Send, StickyNote, X } from "lucide-react"
+import { toast } from "sonner"
+import { uploadEvidenceFile } from "@/services/refund-case.service"
 import { Avatar, AvatarFallback } from "@/components/ui/avatar"
 import { Button } from "@/components/ui/button"
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover"
@@ -11,12 +13,36 @@ import { Textarea } from "@/components/ui/textarea"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { cn } from "@/lib/utils"
 import { useCannedReplies, useMarkRead, useSendMessage, useUpdateTicket } from "@/hooks/useSupport"
-import type { SupportDetail, SupportEvent, SupportMessage, TicketStatus } from "@/types/support.types"
+import type { SupportAttachment, SupportDetail, SupportEvent, SupportMessage, TicketStatus } from "@/types/support.types"
 import { CATEGORY_LABEL, PriorityDot, StatusBadge, initials } from "./meta"
 
 type Item =
   | { kind: "message"; at: string; m: SupportMessage }
   | { kind: "event"; at: string; e: SupportEvent }
+
+const MAX_ATTACH = 5
+const MAX_BYTES = 10 * 1024 * 1024
+
+function Attachments({ list, mine }: { list?: SupportAttachment[]; mine: boolean }) {
+  if (!list?.length) return null
+  return (
+    <div className="mb-1 flex flex-wrap gap-2">
+      {list.map((a, i) =>
+        a.type === "IMAGE" ? (
+          <a key={i} href={a.url} target="_blank" rel="noreferrer">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={a.url} alt={a.name || "Photo"} className="max-h-48 max-w-[220px] rounded-lg object-cover" />
+          </a>
+        ) : (
+          <a key={i} href={a.url} target="_blank" rel="noreferrer"
+            className={cn("flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs underline-offset-2 hover:underline", mine ? "bg-white/15" : "bg-muted")}>
+            <FileText className="h-3.5 w-3.5 shrink-0" /> <span className="max-w-[200px] truncate">{a.name || "File"}</span>
+          </a>
+        ),
+      )}
+    </div>
+  )
+}
 
 const time = (s: string) => new Date(s).toLocaleTimeString("en-IN", { hour: "numeric", minute: "2-digit" })
 const dayLabel = (s: string) => {
@@ -71,6 +97,7 @@ function Bubble({ m, customerName }: { m: SupportMessage; customerName: string }
               <Lock className="h-3 w-3" /> Internal note
             </span>
           )}
+          <Attachments list={m.attachments} mine={mine && !m.is_internal} />
           {m.body}
         </div>
         <p className="px-1 text-[11px] text-muted-foreground">
@@ -97,10 +124,14 @@ export function Conversation({ detail, isLoading, onBack, onShowInfo }: Props) {
   const [text, setText] = useState("")
   const [note, setNote] = useState(false)
   const [cannedOpen, setCannedOpen] = useState(false)
+  const [drafts, setDrafts] = useState<SupportAttachment[]>([])
+  const [uploading, setUploading] = useState(false)
+  const photoInput = useRef<HTMLInputElement>(null)
+  const fileInput = useRef<HTMLInputElement>(null)
   const bottom = useRef<HTMLDivElement>(null)
   const unread = detail?.ticket.agent_unread ?? 0
 
-  useEffect(() => { setText(""); setNote(false) }, [ticketId])
+  useEffect(() => { setText(""); setNote(false); setDrafts([]) }, [ticketId])
   useEffect(() => { if (ticketId && unread > 0) markRead.mutate(ticketId) }, [ticketId, unread]) // eslint-disable-line react-hooks/exhaustive-deps
   const count = detail ? detail.messages.length + detail.events.length : 0
   useEffect(() => { bottom.current?.scrollIntoView({ block: "end" }) }, [ticketId, count])
@@ -127,10 +158,35 @@ export function Conversation({ detail, isLoading, onBack, onShowInfo }: Props) {
   const closed = t.status === "CLOSED"
   const firstName = (t.customer.name || "there").split(" ")[0]
 
+  const pick = async (files: FileList | null, kind: "IMAGE" | "FILE") => {
+    if (!files?.length) return
+    const room = MAX_ATTACH - drafts.length
+    const chosen = Array.from(files).slice(0, Math.max(room, 0))
+    if (files.length > chosen.length) toast.error(`You can attach up to ${MAX_ATTACH} files per message`)
+    setUploading(true)
+    try {
+      for (const f of chosen) {
+        if (f.size > MAX_BYTES) { toast.error(`${f.name} is larger than 10 MB`); continue }
+        if (kind === "IMAGE" && !f.type.startsWith("image/")) { toast.error(`${f.name} is not a photo`); continue }
+        try {
+          const { url } = await uploadEvidenceFile(f)
+          setDrafts((d) => [...d, { url, name: f.name, type: f.type.startsWith("image/") ? "IMAGE" : "FILE", size: f.size }])
+        } catch {
+          toast.error(`Could not upload ${f.name}`)
+        }
+      }
+    } finally {
+      setUploading(false)
+      if (photoInput.current) photoInput.current.value = ""
+      if (fileInput.current) fileInput.current.value = ""
+    }
+  }
+
+  const canSend = (!!text.trim() || drafts.length > 0) && !send.isPending && !uploading
   const submit = () => {
     const body = text.trim()
-    if (!body || send.isPending) return
-    send.mutate({ body, internal: note }, { onSuccess: () => setText("") })
+    if (!canSend) return
+    send.mutate({ body, internal: note, attachments: drafts }, { onSuccess: () => { setText(""); setDrafts([]) } })
   }
 
   let lastDay = ""
@@ -213,7 +269,34 @@ export function Conversation({ detail, isLoading, onBack, onShowInfo }: Props) {
               rows={3}
               className={cn("resize-none text-sm", note && "border-amber-300 bg-amber-50 focus-visible:ring-amber-400")}
             />
+            {(drafts.length > 0 || uploading) && (
+              <div className="mt-2 flex flex-wrap gap-2" data-testid="attachment-drafts">
+                {drafts.map((a, i) => (
+                  <span key={a.url} className="flex items-center gap-1.5 rounded-md border bg-white px-2 py-1 text-xs">
+                    {a.type === "IMAGE" ? <ImageIcon className="h-3.5 w-3.5" /> : <FileText className="h-3.5 w-3.5" />}
+                    <span className="max-w-[160px] truncate">{a.name}</span>
+                    <button type="button" aria-label={`Remove ${a.name}`} onClick={() => setDrafts((d) => d.filter((_, j) => j !== i))}>
+                      <X className="h-3 w-3" />
+                    </button>
+                  </span>
+                ))}
+                {uploading && <span className="flex items-center gap-1 text-xs text-muted-foreground"><Loader2 className="h-3.5 w-3.5 animate-spin" /> Uploading…</span>}
+              </div>
+            )}
             <div className="mt-2 flex flex-wrap items-center gap-2">
+              <input ref={photoInput} type="file" accept="image/jpeg,image/png,image/webp" multiple hidden
+                onChange={(e) => void pick(e.target.files, "IMAGE")} data-testid="photo-input" />
+              <input ref={fileInput} type="file" multiple hidden
+                accept=".pdf,.doc,.docx,.xls,.xlsx,.txt,.csv,image/*"
+                onChange={(e) => void pick(e.target.files, "FILE")} data-testid="file-input" />
+              <Button type="button" variant="ghost" size="icon" className="h-8 w-8" aria-label="Attach photo" title="Attach photo"
+                disabled={uploading || drafts.length >= MAX_ATTACH} onClick={() => photoInput.current?.click()}>
+                <ImageIcon className="h-4 w-4" />
+              </Button>
+              <Button type="button" variant="ghost" size="icon" className="h-8 w-8" aria-label="Attach file" title="Attach file"
+                disabled={uploading || drafts.length >= MAX_ATTACH} onClick={() => fileInput.current?.click()}>
+                <Paperclip className="h-4 w-4" />
+              </Button>
               <div className="inline-flex rounded-md border bg-white p-0.5 text-xs">
                 <button type="button" onClick={() => setNote(false)}
                   className={cn("rounded px-2.5 py-1 font-medium", !note ? "bg-primary text-primary-foreground" : "text-muted-foreground")}>
@@ -247,7 +330,7 @@ export function Conversation({ detail, isLoading, onBack, onShowInfo }: Props) {
                 </PopoverContent>
               </Popover>
               <span className="ml-auto hidden text-[11px] text-muted-foreground sm:inline">⌘/Ctrl + Enter to send</span>
-              <Button size="sm" className="h-8 gap-1.5" disabled={!text.trim() || send.isPending} onClick={submit}>
+              <Button size="sm" className="h-8 gap-1.5" disabled={!canSend} onClick={submit}>
                 <Send className="h-3.5 w-3.5" /> {note ? "Add note" : "Send"}
               </Button>
             </div>
