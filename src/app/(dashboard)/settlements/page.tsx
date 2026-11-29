@@ -22,7 +22,9 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog"
 import { Input } from "@/components/ui/input"
-import { useCreatePayout, useMarkPayoutPaid, usePayouts, useSettlementOverview } from "@/hooks/useMarketplace"
+import {
+  useApproveWithdrawal, useCreatePayout, useMarkPayoutPaid, usePayouts, useRejectWithdrawal, useSettlementOverview, useWithdrawals,
+} from "@/hooks/useMarketplace"
 import { formatINR } from "@/lib/utils"
 
 export default function SettlementsPage() {
@@ -31,6 +33,9 @@ export default function SettlementsPage() {
   const payoutsQuery = usePayouts({ page, limit: 20 })
   const createPayout = useCreatePayout()
   const markPaid = useMarkPayoutPaid()
+  const withdrawalsQuery = useWithdrawals({ limit: 50 })
+  const approveWithdrawal = useApproveWithdrawal()
+  const rejectWithdrawal = useRejectWithdrawal()
 
   const [payoutDialog, setPayoutDialog] = useState(false)
   const [vendorId, setVendorId] = useState("")
@@ -93,8 +98,8 @@ export default function SettlementsPage() {
                       size="sm" variant="outline" className="h-7 text-xs"
                       disabled={markPaid.isPending}
                       onClick={() => {
-                        const utr = window.prompt("UTR / payment reference (optional)") ?? undefined
-                        markPaid.mutate({ payoutId: r.id, utrNumber: utr || undefined })
+                        const utr = window.prompt("Bank transfer reference (UTR) — required")?.trim()
+                        if (utr) markPaid.mutate({ payoutId: r.id, utrNumber: utr })
                       }}
                     >
                       Mark Paid
@@ -112,10 +117,82 @@ export default function SettlementsPage() {
         </div>
       </div>
 
+      <div>
+        <h3 className="text-sm font-semibold mb-1">Wallet withdrawals</h3>
+        <p className="text-xs text-muted-foreground mb-2">
+          Vendor owners withdraw wallet money to their bank. The amount has already left their wallet — send the bank
+          transfer, then approve with its reference. Rejecting returns the money to their wallet.
+        </p>
+        {withdrawalsQuery.isLoading ? (
+          <LoadingSkeleton variant="table" />
+        ) : withdrawalsQuery.isError ? (
+          <QueryErrorBlock error={withdrawalsQuery.error} onRetry={() => withdrawalsQuery.refetch()} />
+        ) : (
+          <DataList
+            rows={withdrawalsQuery.data?.data ?? []}
+            rowKey={(r) => r.id}
+            emptyMessage="No withdrawal requests yet."
+            columns={[
+              { id: "number", header: "Request", cell: (r) => <span className="text-sm font-medium">{r.withdrawal_number}</span> },
+              { id: "vendor", header: "Vendor", cell: (r) => <span className="text-sm">{r.vendor_name}</span> },
+              { id: "amount", header: "Amount", cell: (r) => <span className="text-sm font-medium">{formatINR(Number(r.amount))}</span> },
+              {
+                id: "bank",
+                header: "Bank account",
+                cell: (r) => (
+                  <span className="text-xs">
+                    {r.bank.holder_name}<br />{r.bank.account_number} · {r.bank.ifsc}{r.bank.bank_name ? ` · ${r.bank.bank_name}` : ""}
+                  </span>
+                ),
+              },
+              {
+                id: "status",
+                header: "Status",
+                cell: (r) => (
+                  <Badge variant={r.status === "PAID" ? "secondary" : r.status === "REQUESTED" ? "outline" : "destructive"}>
+                    {r.status}
+                  </Badge>
+                ),
+              },
+              { id: "utr", header: "UTR", cell: (r) => <span className="text-xs text-muted-foreground">{r.utr_number ?? r.admin_note ?? "—"}</span> },
+              {
+                id: "actions",
+                header: "",
+                cell: (r) =>
+                  r.status === "REQUESTED" ? (
+                    <div className="flex gap-1">
+                      <Button
+                        size="sm" variant="outline" className="h-7 text-xs"
+                        disabled={approveWithdrawal.isPending}
+                        onClick={() => {
+                          const utr = window.prompt(`Bank transfer reference (UTR) for ${formatINR(Number(r.amount))} to ${r.bank.holder_name}`)?.trim()
+                          if (utr) approveWithdrawal.mutate({ id: r.id, utrNumber: utr })
+                        }}
+                      >
+                        Approve
+                      </Button>
+                      <Button
+                        size="sm" variant="ghost" className="h-7 text-xs"
+                        disabled={rejectWithdrawal.isPending}
+                        onClick={() => {
+                          const reason = window.prompt("Reason for rejecting (the money goes back to the vendor wallet)")?.trim()
+                          if (reason) rejectWithdrawal.mutate({ id: r.id, reason })
+                        }}
+                      >
+                        Reject
+                      </Button>
+                    </div>
+                  ) : null,
+              },
+            ]}
+          />
+        )}
+      </div>
+
       <Dialog open={payoutDialog} onOpenChange={setPayoutDialog}>
         <DialogContent className="sm:max-w-md">
           <DialogHeader>
-            <DialogTitle>Create vendor payout</DialogTitle>
+            <DialogTitle>Create vendor payout (credited to the vendor wallet)</DialogTitle>
           </DialogHeader>
           <div className="space-y-3 py-2">
             <Input placeholder="Vendor ID (UUID)" value={vendorId} onChange={(e) => setVendorId(e.target.value)} className="h-9 text-xs" />

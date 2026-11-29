@@ -187,6 +187,36 @@ export function useMarkPayoutPaid() {
   })
 }
 
+export function useWithdrawals(filters: Record<string, unknown>) {
+  return useQuery({
+    queryKey: ["marketplace", "withdrawals", filters] as const,
+    queryFn: () => settlementsApi.withdrawals(filters),
+  })
+}
+
+export function useApproveWithdrawal() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: ({ id, utrNumber, note }: { id: string; utrNumber: string; note?: string }) =>
+      settlementsApi.approveWithdrawal(id, utrNumber, note),
+    onSuccess: () => {
+      toast.success("Withdrawal approved")
+      qc.invalidateQueries({ queryKey: ["marketplace"] })
+    },
+  })
+}
+
+export function useRejectWithdrawal() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: ({ id, reason }: { id: string; reason: string }) => settlementsApi.rejectWithdrawal(id, reason),
+    onSuccess: () => {
+      toast.success("Withdrawal rejected — money returned to the vendor wallet")
+      qc.invalidateQueries({ queryKey: ["marketplace"] })
+    },
+  })
+}
+
 // ── Shipping ────────────────────────────────────────────────────────────
 
 export function useShippingProviders() {

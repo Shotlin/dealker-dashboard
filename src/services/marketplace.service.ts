@@ -262,6 +262,27 @@ export const settlementsApi = {
     api
       .post<ApiResponse<PayoutRow>>(`/admin/settlements/payouts/${payoutId}/mark-paid`, { utrNumber })
       .then((r) => r.data.data),
+  withdrawals: (params: Record<string, unknown> = {}) =>
+    api.get<Paged<WithdrawalRow>>("/admin/settlements/withdrawals", { params: clean(params) }).then((r) => r.data),
+  approveWithdrawal: (id: string, utrNumber: string, note?: string) =>
+    api.post<ApiResponse<WithdrawalRow>>(`/admin/settlements/withdrawals/${id}/approve`, { utrNumber, note }).then((r) => r.data.data),
+  rejectWithdrawal: (id: string, reason: string) =>
+    api.post<ApiResponse<WithdrawalRow>>(`/admin/settlements/withdrawals/${id}/reject`, { reason }).then((r) => r.data.data),
+}
+
+/** A vendor owner's request to move wallet money to their bank (admin view: full account number). */
+export interface WithdrawalRow {
+  id: string
+  withdrawal_number: string
+  vendor_id: string
+  vendor_name: string
+  amount: number
+  status: "REQUESTED" | "PAID" | "REJECTED" | "CANCELLED"
+  bank: { holder_name: string; account_number: string; ifsc: string; bank_name: string | null }
+  utr_number: string | null
+  admin_note: string | null
+  requested_at: string
+  reviewed_at: string | null
 }
 
 // ── Shipping ────────────────────────────────────────────────────────────
