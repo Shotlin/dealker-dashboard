@@ -20,9 +20,12 @@ export interface B2bRequirement {
   tags?: ("URGENT" | "BULK")[]; thumbnail_url?: string | null; view_count?: number; views?: { v: number; vendors: number }
 }
 
+export interface B2bDevicePrice { unit_no: number; unit_price: number }
+
 export interface B2bQuote {
   id: string; seller_vendor_id: string; seller_name: string; seller_rating: number | null; quantity_offered: number; quantity_awarded: number
   unit_price: number; condition: string; delivery_days: number; note: string | null; seller_city?: string | null
+  device_prices?: B2bDevicePrice[] | null; awarded_unit_nos?: number[]; total?: number
   offer_state?: string; buyer_viewed_at?: string | null; seller_completed_orders?: number
   status: "SUBMITTED" | "SELECTED" | "PARTIALLY_SELECTED" | "NOT_SELECTED" | "WITHDRAWN" | "EXPIRED"; created_at: string
 }
@@ -30,6 +33,7 @@ export interface B2bQuote {
 export interface B2bOrder {
   id: string; order_number: string; requirement_id: string; requirement_number?: string; product_name?: string
   seller_name: string; buyer_name: string; quantity: number; unit_price: number; subtotal: number
+  device_prices?: B2bDevicePrice[] | null
   commission_percent: number; commission_amount: number; seller_payable: number; status: B2bOrderStatus
   payment_status: "UNPAID" | "ESCROW_HELD" | "RELEASED" | "REFUNDED"; courier_name: string | null; awb: string | null; tracking_url: string | null
   dispatched_at: string | null; received_at: string | null; received_quantity: number | null; receipt_note: string | null

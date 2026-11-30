@@ -14,7 +14,7 @@ import { Textarea } from "@/components/ui/textarea"
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { useB2bMutations, useB2bOrders } from "@/hooks/useB2bAdmin"
 import { useDebounce } from "@/hooks/useDebounce"
-import { formatINR } from "@/lib/utils"
+import { formatMoney } from "@/lib/utils"
 import type { B2bOrder } from "@/types/b2b.admin.types"
 import { OrderStatusBadge, PayState, dateShort } from "./shared"
 
@@ -28,17 +28,21 @@ export function ResolveDialog({ order, onClose }: { order: B2bOrder | null; onCl
   const [note, setNote] = useState("")
   if (!order) return null
   const q = Number(qty)
-  const partialPayable = q > 0 ? Math.round(q * order.unit_price * (1 - order.commission_percent / 100)) : 0
+  const selectedDevices = order.device_prices?.slice(0, q)
+  const partialGross = selectedDevices
+    ? selectedDevices.reduce((cents, device) => cents + Math.round(device.unit_price * 100), 0) / 100
+    : q * order.unit_price
+  const partialPayable = partialGross - Math.round(partialGross * order.commission_percent) / 100
   return (
     <Dialog open onOpenChange={(o) => !o && onClose()}>
       <DialogContent className="sm:max-w-lg">
         <DialogHeader>
           <DialogTitle>Resolve dispute · {order.order_number}</DialogTitle>
-          <DialogDescription>{order.buyer_name} → {order.seller_name} · {order.quantity} × {order.product_name} · {formatINR(order.subtotal)} held in escrow</DialogDescription>
+          <DialogDescription>{order.buyer_name} → {order.seller_name} · {order.quantity} × {order.product_name} · {formatMoney(order.subtotal)} held in escrow</DialogDescription>
         </DialogHeader>
         <div className="rounded-lg bg-red-50 p-3 text-sm text-red-800"><span className="font-medium">Buyer says:</span> {order.dispute_reason}{order.received_quantity != null && ` (received ${order.received_quantity} of ${order.quantity})`}</div>
         <RadioGroup value={decision} onValueChange={(v) => setDecision(v as typeof decision)} className="space-y-2">
-          {([["RELEASE", "Release full payment to seller", `Seller receives ${formatINR(order.seller_payable)} after ${order.commission_percent}% commission.`],
+          {([["RELEASE", "Release full payment to seller", `Seller receives ${formatMoney(order.seller_payable)} after ${order.commission_percent}% commission.`],
              ["PARTIAL", "Release for fewer units, refund the rest", "Use when only part of the order was delivered properly."],
              ["REFUND", "Refund the buyer in full", order.payment_method === "WALLET" ? "The seller is not paid. The amount is credited back to the buyer's Dealkr wallet." : "The seller is not paid. This payment was recorded outside the app, so return the money to the buyer yourself."]] as const).map(([v, t, d]) => (
             <Label key={v} htmlFor={`d-${v}`} className="flex cursor-pointer items-start gap-3 rounded-lg border p-3 font-normal has-[:checked]:border-primary has-[:checked]:bg-primary/5">
@@ -51,13 +55,14 @@ export function ResolveDialog({ order, onClose }: { order: B2bOrder | null; onCl
           <div className="space-y-1.5">
             <Label className="text-sm">Units to pay the seller for (1–{order.quantity - 1})</Label>
             <Input type="number" min={1} max={order.quantity - 1} value={qty} onChange={(e) => setQty(e.target.value)} />
-            {q > 0 && <p className="text-xs text-muted-foreground">Seller receives {formatINR(partialPayable)} · buyer refunded {formatINR(Math.round((order.quantity - q) * order.unit_price))}</p>}
+            {selectedDevices && selectedDevices.length > 0 && <p className="text-xs text-muted-foreground">Release for devices {selectedDevices.map((device) => device.unit_no).join(", ")}</p>}
+            {q > 0 && <p className="text-xs text-muted-foreground">Seller receives {formatMoney(partialPayable)} · buyer refunded {formatMoney(order.subtotal - partialGross)}</p>}
           </div>
         )}
         <Textarea rows={2} value={note} onChange={(e) => setNote(e.target.value)} placeholder="Note for both vendors (optional)…" />
         <DialogFooter>
           <Button variant="ghost" onClick={onClose}>Cancel</Button>
-          <Button disabled={resolve.isPending || (decision === "PARTIAL" && !(q > 0 && q < order.quantity))}
+          <Button disabled={resolve.isPending || (decision === "PARTIAL" && !(Number.isInteger(q) && q > 0 && q < order.quantity))}
             onClick={() => resolve.mutate({ id: order.id, decision, releaseQuantity: decision === "PARTIAL" ? q : undefined, note }, { onSuccess: onClose })}>
             Confirm decision
           </Button>
@@ -94,7 +99,7 @@ export function OrdersTab({ initialStatus = "" }: { initialStatus?: string }) {
       </div>
       <Table>
         <TableHeader><TableRow className="hover:bg-transparent">
-          <TableHead>Order</TableHead><TableHead>Buyer → Seller</TableHead><TableHead className="text-right">Qty × price</TableHead>
+          <TableHead>Order</TableHead><TableHead>Buyer → Seller</TableHead><TableHead className="text-right">Quantity</TableHead>
           <TableHead className="text-right">Amount</TableHead><TableHead className="text-right">Commission</TableHead><TableHead>Payment</TableHead>
           <TableHead>Status</TableHead><TableHead>Shipping</TableHead><TableHead className="w-24" />
         </TableRow></TableHeader>
@@ -108,9 +113,9 @@ export function OrdersTab({ initialStatus = "" }: { initialStatus?: string }) {
                   <p className="max-w-[170px] truncate text-xs text-muted-foreground">{o.product_name}</p>
                 </TableCell>
                 <TableCell className="text-sm"><span className="text-muted-foreground">{o.buyer_name}</span><span className="px-1.5 text-muted-foreground">→</span><span className="font-medium">{o.seller_name}</span></TableCell>
-                <TableCell className="text-right text-sm tabular-nums">{o.quantity} × {formatINR(o.unit_price)}</TableCell>
-                <TableCell className="text-right font-medium tabular-nums">{formatINR(o.subtotal)}</TableCell>
-                <TableCell className="text-right text-xs tabular-nums text-muted-foreground">{formatINR(o.commission_amount)} <span>({o.commission_percent}%)</span></TableCell>
+                <TableCell className="text-right text-sm tabular-nums">{o.quantity} units</TableCell>
+                <TableCell className="text-right font-medium tabular-nums">{formatMoney(o.subtotal)}</TableCell>
+                <TableCell className="text-right text-xs tabular-nums text-muted-foreground">{formatMoney(o.commission_amount)} <span>({o.commission_percent}%)</span></TableCell>
                 <TableCell><PayState status={o.payment_status} />{o.payment_method && <span className="block text-[11px] text-muted-foreground">{o.payment_method === "WALLET" ? "Dealkr wallet" : "Recorded by admin"}</span>}</TableCell>
                 <TableCell><OrderStatusBadge status={o.status} /></TableCell>
                 <TableCell className="text-xs text-muted-foreground">

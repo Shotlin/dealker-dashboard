@@ -15,7 +15,7 @@ import { Input } from "@/components/ui/input"
 import { AddQuoteDialog, CancelOrderDialog, DispatchDialog, ReceiveDialog } from "./AdminActions"
 import type { B2bOrder } from "@/types/b2b.admin.types"
 import { useB2bMutations, useB2bRequirement } from "@/hooks/useB2bAdmin"
-import { formatINR } from "@/lib/utils"
+import { formatMoney, formatINR } from "@/lib/utils"
 import { COND_LABEL, OrderStatusBadge, PayState, ReqStatusBadge, dateShort, dateTime } from "./shared"
 
 const QUOTE_BADGE: Record<string, string> = {
@@ -103,7 +103,7 @@ export function RequirementSheet({ id, onClose }: { id: string | null; onClose: 
                               </TableCell>
                               <TableCell className="text-right tabular-nums">{q.quantity_offered}</TableCell>
                               <TableCell className="text-right">
-                                <p className="tabular-nums font-medium">{formatINR(q.unit_price)}</p>
+                                <p className="tabular-nums font-medium">{formatMoney(q.unit_price)}{q.device_prices && " avg"}</p>
                                 {diff !== null && <p className={`text-[11px] ${diff <= 0 ? "text-emerald-600" : "text-amber-600"}`}>{diff > 0 ? "+" : ""}{diff}% vs target</p>}
                               </TableCell>
                               <TableCell className="text-xs">{COND_LABEL[q.condition] ?? q.condition}</TableCell>
@@ -137,14 +137,20 @@ export function RequirementSheet({ id, onClose }: { id: string | null; onClose: 
               {r.status === "OPEN" && data.quotes.length > 0 && (() => {
                 const remaining = r.quantity_needed - r.quantity_awarded
                 const chosen = data.quotes.reduce((n, q) => n + (Number(picks[q.id]) || 0), 0)
-                const cost = data.quotes.reduce((n, q) => n + (Number(picks[q.id]) || 0) * q.unit_price, 0)
+                const cost = data.quotes.reduce((cents, q) => {
+                  const count = Number(picks[q.id]) || 0
+                  if (!q.device_prices) return cents + Math.round(q.unit_price * count * 100)
+                  const awarded = new Set(q.awarded_unit_nos)
+                  return q.device_prices.filter((d) => !awarded.has(d.unit_no)).slice(0, count)
+                    .reduce((sum, device) => sum + Math.round(device.unit_price * 100), cents)
+                }, 0) / 100
                 const bad = chosen > remaining || data.quotes.some((q) => (Number(picks[q.id]) || 0) > q.quantity_offered - q.quantity_awarded)
                 return (
                   <section className="flex flex-wrap items-center justify-between gap-3 rounded-xl border bg-muted/30 p-4">
                     <div className="text-sm">
                       <p className="font-medium">Split the order across vendors</p>
                       <p className="text-xs text-muted-foreground">Enter units for each quote above. Still needed: <span className="font-medium text-foreground">{remaining}</span>.
-                        Selected: <span className={`font-medium ${bad ? "text-red-600" : "text-foreground"}`}>{chosen}</span> · {formatINR(cost)}</p>
+                        Selected: <span className={`font-medium ${bad ? "text-red-600" : "text-foreground"}`}>{chosen}</span> · {formatMoney(cost)}</p>
                     </div>
                     <Button disabled={!chosen || bad || award.isPending}
                       onClick={() => award.mutate({ id: r.id, selections: data.quotes.filter((q) => Number(picks[q.id]) > 0).map((q) => ({ quoteId: q.id, quantity: Number(picks[q.id]) })) }, { onSuccess: () => setPicks({}) })}>
@@ -163,7 +169,7 @@ export function RequirementSheet({ id, onClose }: { id: string | null; onClose: 
                         <div className="flex flex-wrap items-center justify-between gap-2">
                           <div>
                             <p className="font-medium">{o.seller_name} <span className="font-normal text-muted-foreground">· {o.order_number}</span></p>
-                            <p className="text-xs text-muted-foreground tabular-nums">{o.quantity} × {formatINR(o.unit_price)} = <span className="font-medium text-foreground">{formatINR(o.subtotal)}</span> · commission {o.commission_percent}% ({formatINR(o.commission_amount)}) · seller gets {formatINR(o.seller_payable)}</p>
+                            <p className="text-xs text-muted-foreground tabular-nums">{o.quantity} units · <span className="font-medium text-foreground">{formatMoney(o.subtotal)}</span> · commission {o.commission_percent}% ({formatMoney(o.commission_amount)}) · seller gets {formatMoney(o.seller_payable)}</p>
                           </div>
                           <div className="flex items-center gap-3"><PayState status={o.payment_status} /><OrderStatusBadge status={o.status} /></div>
                         </div>
@@ -193,7 +199,7 @@ export function RequirementSheet({ id, onClose }: { id: string | null; onClose: 
                     const due = data.orders.filter((o) => o.status === "PENDING_PAYMENT").reduce((n, o) => n + o.subtotal, 0)
                     return (
                       <div className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm">
-                        <span>Buyer payment due: <span className="font-semibold tabular-nums">{formatINR(due)}</span> — held in escrow until delivery.</span>
+                        <span>Buyer payment due: <span className="font-semibold tabular-nums">{formatMoney(due)}</span> — held in escrow until delivery.</span>
                         <div className="flex gap-2">
                           {r.buyer_name !== "Dealkr" && <Button size="sm" disabled={pay.isPending} onClick={() => pay.mutate({ id: r.id, method: "WALLET" })}>Charge buyer’s wallet</Button>}
                           <Button size="sm" variant="outline" disabled={pay.isPending} onClick={() => pay.mutate({ id: r.id, method: "ONLINE" })}>Record payment taken outside</Button>
@@ -203,7 +209,7 @@ export function RequirementSheet({ id, onClose }: { id: string | null; onClose: 
                   })()}
                   {data.payment && (
                     <p className="mt-2 text-xs text-muted-foreground">
-                      Buyer paid <span className="font-medium text-foreground">{formatINR(data.payment.amount)}</span> into escrow on {dateShort(data.payment.paid_at)} via {data.payment.method === "WALLET" ? "their Dealkr wallet" : "a payment recorded by admin"} (ref {data.payment.reference}).
+                      Buyer paid <span className="font-medium text-foreground">{formatMoney(data.payment.amount)}</span> into escrow on {dateShort(data.payment.paid_at)} via {data.payment.method === "WALLET" ? "their Dealkr wallet" : "a payment recorded by admin"} (ref {data.payment.reference}).
                     </p>
                   )}
                 </section>

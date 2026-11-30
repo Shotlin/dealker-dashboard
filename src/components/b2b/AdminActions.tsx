@@ -10,7 +10,7 @@ import { Textarea } from "@/components/ui/textarea"
 import { useCategories } from "@/hooks/useCategories"
 import { useB2bMutations, useB2bVendors } from "@/hooks/useB2bAdmin"
 import type { B2bOrder, B2bRequirement } from "@/types/b2b.admin.types"
-import { formatINR } from "@/lib/utils"
+import { formatMoney } from "@/lib/utils"
 import { COND_LABEL } from "./shared"
 
 const DEALKR = "__dealker__"
@@ -101,10 +101,15 @@ export function NewRequirementDialog({ open, onClose }: { open: boolean; onClose
 export function AddQuoteDialog({ requirement, onClose }: { requirement: B2bRequirement | null; onClose: () => void }) {
   const vendors = useB2bVendors()
   const { addQuote } = useB2bMutations()
-  const [f, setF] = useState({ seller: "", quantity: "", unitPrice: "", condition: "NEW", deliveryDays: "3", note: "" })
+  const [f, setF] = useState({ seller: "", listingId: "", prices: "", condition: "NEW", deliveryDays: "3", note: "" })
   const set = (k: keyof typeof f, v: string) => setF((s) => ({ ...s, [k]: v }))
   if (!requirement) return null
   const sellers = (vendors.data ?? []).filter((v) => v.name !== requirement.buyer_name)
+  const entries = f.prices.trim().split(/\n/).map((line) => /^(\d+)\s*,\s*(\d+(?:\.\d{1,2})?)$/.exec(line.trim()))
+  const devicePrices = entries.flatMap((entry) => entry ? [{ unitNo: Number(entry[1]), unitPrice: Number(entry[2]) }] : [])
+  const unitNos = devicePrices.map((device) => device.unitNo)
+  const validPrices = devicePrices.length === entries.length && devicePrices.length <= Math.min(2000, requirement.quantity_needed)
+    && new Set(unitNos).size === unitNos.length && devicePrices.every((d) => d.unitNo > 0 && d.unitPrice > 0)
   return (
     <Dialog open onOpenChange={(o) => !o && onClose()}>
       <DialogContent className="sm:max-w-lg">
@@ -116,8 +121,11 @@ export function AddQuoteDialog({ requirement, onClose }: { requirement: B2bRequi
               <SelectContent>{sellers.map((v) => <SelectItem key={v.id} value={v.id}>{v.name}</SelectItem>)}</SelectContent>
             </Select>
           </F>
-          <F label="Units offered *"><Input type="number" min={1} max={requirement.quantity_needed} value={f.quantity} onChange={(e) => set("quantity", e.target.value)} /></F>
-          <F label="Price per unit (₹) *"><Input type="number" min={1} value={f.unitPrice} onChange={(e) => set("unitPrice", e.target.value)} /></F>
+          <F label="Listing ID *" className="sm:col-span-2"><Input value={f.listingId} onChange={(e) => set("listingId", e.target.value)} /></F>
+          <F label="Device number and price in ₹ *" className="sm:col-span-2">
+            <Textarea rows={4} value={f.prices} onChange={(e) => set("prices", e.target.value)} placeholder={"1, 28000.50\n2, 27500"} />
+            <p className="text-xs text-muted-foreground">Enter one inspected device and its price per line. Each device needs an IMEI and two QC photos.</p>
+          </F>
           <F label="Condition">
             <Select value={f.condition} onValueChange={(v) => set("condition", v)}>
               <SelectTrigger><SelectValue /></SelectTrigger>
@@ -129,8 +137,8 @@ export function AddQuoteDialog({ requirement, onClose }: { requirement: B2bRequi
         </div>
         <DialogFooter>
           <Button variant="ghost" onClick={onClose}>Cancel</Button>
-          <Button disabled={!f.seller || !(Number(f.quantity) > 0) || !(Number(f.unitPrice) > 0) || addQuote.isPending}
-            onClick={() => addQuote.mutate({ id: requirement.id, sellerVendorId: f.seller, quantity: Number(f.quantity), unitPrice: Number(f.unitPrice), condition: f.condition, deliveryDays: Number(f.deliveryDays || 0), note: f.note || undefined }, { onSuccess: onClose })}>
+          <Button disabled={!f.seller || !f.listingId.trim() || !validPrices || addQuote.isPending}
+            onClick={() => addQuote.mutate({ id: requirement.id, sellerVendorId: f.seller, listingId: f.listingId.trim(), quantity: devicePrices.length, unitNos, devicePrices, condition: f.condition, deliveryDays: Number(f.deliveryDays || 0), note: f.note || undefined }, { onSuccess: onClose })}>
             Save quote
           </Button>
         </DialogFooter>
@@ -200,7 +208,7 @@ export function CancelOrderDialog({ order, onClose }: { order: B2bOrder | null; 
         <DialogHeader>
           <DialogTitle>Cancel {order.order_number} and refund the buyer</DialogTitle>
           <DialogDescription>
-            {order.buyer_name} gets {order.quantity} × {formatINR(order.unit_price)} back
+            {order.buyer_name} gets {formatMoney(order.subtotal)} back
             {order.payment_method === "WALLET" ? " in their Dealkr wallet" : " — this payment was recorded outside the app, so settle it with them directly"}.
             The units go back on the requirement and sellers can quote again.
           </DialogDescription>
