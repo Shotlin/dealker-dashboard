@@ -1,83 +1,84 @@
-export const metadata = { title: "Terms & Conditions" }
+import Link from "next/link"
+import { legalConfig } from "@/lib/legal-config"
+import { PolicyContacts, PolicySection, PolicyTitle, publicMetadata } from "../legal-components"
+
+export const metadata = publicMetadata(
+  "Terms & Conditions",
+  "Terms for using Dealkr as a customer, vendor or seller.",
+  "/terms",
+)
 
 export default function TermsPage() {
   return (
-    <>
-      <h1>Terms &amp; Conditions</h1>
-      <p className="text-slate-500">Last updated: 14 October 2026</p>
-      <p>
-        By creating an account or using the Dealkr app or website you agree to these terms. Please read them
-        carefully.
-      </p>
+    <article>
+      <PolicyTitle title="Terms & Conditions" />
+      <p>These terms apply when you use the Dealkr website or its customer or vendor app. {legalConfig.entityName} operates Dealkr.</p>
 
-      <h2>1. Using Dealkr</h2>
-      <ul>
-        <li>You must be at least 18 and provide accurate information. You are responsible for activity on your account and for keeping your one-time passwords private.</li>
-        <li>Dealkr is a marketplace. Many items are sold by independent sellers; the seller&apos;s name is shown on the product page.</li>
-      </ul>
+      <PolicySection id="eligibility" title="Eligibility and your account">
+        <p>You must be at least 18 and able to enter into a contract. If you use Dealkr for a business, you must have authority to act for it. Keep your account and contact information accurate, keep your one-time verification codes private, and contact support if someone else accesses your account.</p>
+      </PolicySection>
 
-      <h2>2. Buying</h2>
-      <ul>
-        <li>Prices include applicable taxes unless shown otherwise. Delivery and platform fees, if any, are shown before you pay.</li>
-        <li>Your order is confirmed when the seller accepts it. We may cancel orders affected by pricing errors, stock issues or suspected fraud and will refund any amount paid.</li>
-        <li>You may cancel an order before it is shipped. Returns, replacements and refunds follow the return policy shown on the product and in the app.</li>
-        <li>Cash on delivery may be limited by order value or location.</li>
-      </ul>
+      <PolicySection id="marketplace" title="Dealkr’s role in the marketplace">
+        <p>Dealkr connects buyers with independent sellers, vendors and repair shops. The seller or shop identified in the app is responsible for its listing and the goods or services it provides. Dealkr is the seller when the listing identifies the seller as <strong>Dealkr Official</strong>.</p>
+      </PolicySection>
 
-      <h2>3. Auctions</h2>
-      <ul>
-        <li>To bid you must register for the auction and pay the registration fee shown, from your Dealkr wallet.</li>
-        <li>A bid is a binding offer. If you win you must pay within the payment window shown; the registration fee is deducted from the price you pay.</li>
-        <li>If you do not win, the registration fee is not refunded unless the auction page says otherwise. If an auction is cancelled or its reserve is not met, the fee is refunded in full.</li>
-        <li>Bids near the end of an auction can extend the closing time. Shill bidding, bidding on your own listing and other manipulation are not allowed and may lead to a ban.</li>
-      </ul>
+      <PolicySection id="orders" title="Orders, prices and taxes">
+        <p>Review the seller, product condition, quantities, price, taxes, charges and total shown at checkout before ordering. Offers, stock and delivery options can change before your order is confirmed. If an item becomes unavailable or an order cannot be fulfilled, we may cancel the affected order or items and handle payments under the <Link href="/refund-policy">refund policy</Link>.</p>
+      </PolicySection>
 
-      <h2>4. Selling and exchanging your phone</h2>
-      <ul>
-        <li>You confirm that you own the device, that the IMEI you enter is correct and that it is not stolen, blacklisted or financed.</li>
-        <li>The offer you accept is subject to inspection. If the device differs from your description the buyer may revise the price; you may accept the new price or have the device returned.</li>
-        <li>Payment is released after inspection. You must remove your accounts and personal data from the device before handing it over.</li>
-      </ul>
+      <PolicySection id="payments" title="Payments and wallet">
+        <p>Razorpay processes online payments. The methods you can use appear at checkout. Check the order status if a payment appears to have gone through but the order has yet to confirm.</p>
+        <p>You can use your Dealkr wallet for eligible payments and auction fees. Wallet credits may include eligible top-ups and refunds. The app shows applicable limits and options. Wallet-to-wallet transfers are currently unavailable.</p>
+      </PolicySection>
 
-      <h2>5. Repairs</h2>
-      <ul>
-        <li>Repair shops are independent businesses. Their offers show price, time and any warranty. The price you accept is the price you pay unless you approve a change.</li>
-        <li>Shops may charge a diagnostic fee if you decline a final quote after inspection.</li>
-        <li>You are responsible for backing up your data before a repair.</li>
-      </ul>
+      <PolicySection id="delivery" title="Delivery">
+        <p>Delivery depends on service availability at your address. Review the delivery options and estimates shown when ordering. Give an accurate address and contact number and follow any handover or verification instructions in the app. Use your order screen to track delivery and contact support if there is a problem.</p>
+      </PolicySection>
 
-      <h2>6. Wallet</h2>
-      <p>
-        Money in your Dealkr wallet can be used on Dealkr and is subject to the limits shown in the app. It is
-        not a bank account and does not earn interest.
-      </p>
+      <PolicySection id="returns" title="Returns, refunds and cancellations">
+        <p>The <Link href="/refund-policy">Returns, Refunds &amp; Cancellation Policy</Link> explains when you can request a return or cancellation, how we review your request and where a refund is sent.</p>
+      </PolicySection>
 
-      <h2>7. Prohibited use</h2>
-      <p>
-        You must not misuse the service: no fraud, false listings, abuse of other users, attempts to break or
-        overload the app, or use that breaks the law.
-      </p>
+      <PolicySection id="auctions" title="Auctions">
+        <p>Review the auction listing and fee rules before joining. Where a registration fee applies, it is charged to your wallet. Place a bid only if you intend to buy. The app shows the required bid increment and the auction timing. An auction with a reserve can only produce a winner if the reserve is met.</p>
+        <p>The winner’s registration fee is credited toward the purchase price. Pay the remaining amount by the deadline shown in the app. If you miss it, you may lose your registration fee and the item may be offered to another bidder. If you do not win, any fee refund is determined by the rules shown for that auction. If the auction is cancelled or the reserve is not met, the registration fee is returned to your wallet.</p>
+      </PolicySection>
 
-      <h2>8. Our responsibility</h2>
-      <p>
-        We work to keep Dealkr available and accurate but cannot guarantee uninterrupted service. To the extent
-        the law allows, we are not liable for indirect or consequential loss, and for products sold by
-        independent sellers the seller is responsible for the item and its warranty.
-      </p>
+      <PolicySection id="devices" title="Sell your phone, exchange and repair">
+        <p>You must own the device or have permission from the owner to submit it. Give accurate model, IMEI or serial number and condition details. We may reject stolen, blacklisted or ineligible devices. Follow the app’s instructions for preparing and handing over a device and for pickup or drop-off.</p>
+        <p>Estimates and offers depend on the details you provide and can change after quality checks. If an inspection results in a revised price, follow the in-app steps to accept or decline it. A declined sale price may lead to the device being returned. For completed sales, choose one of the available payout methods in the app, which may include bank transfer, UPI or wallet credit. Exchange eligibility, credit and next steps depend on the programme shown for the transaction.</p>
+        <p>For a repair, review the estimate, any advance and warranty terms before approving the work. A diagnostic fee may apply if you decline the estimate after inspection or the device cannot be repaired, subject to the terms shown for the request.</p>
+      </PolicySection>
 
-      <h2>9. Suspension</h2>
-      <p>We may suspend or close accounts that break these terms or put other users at risk.</p>
+      <PolicySection id="vendors" title="Vendor and seller terms">
+        <p>Complete required KYC and keep your identity, business, tax and payout details current. List only goods and services you are authorised to sell or provide. Keep your stock, prices, condition descriptions, warranty and return information accurate. Honour confirmed orders and cooperate with fulfilment, returns and disputes.</p>
+        <p>Review fees, commissions and the payout terms shown in the vendor app. Payouts are subject to completed transactions, applicable deductions and settlement holds or adjustments. Do not list illegal, stolen, counterfeit, unsafe or recalled goods, or items otherwise prohibited by applicable law or the platform.</p>
+      </PolicySection>
 
-      <h2>10. Changes and governing law</h2>
-      <p>
-        We may update these terms; continued use after an update means you accept it. These terms are governed by
-        the laws of India and the courts of India have jurisdiction.
-      </p>
+      <PolicySection id="conduct" title="Prohibited conduct">
+        <p>Do not misuse payment or refund systems, impersonate others, submit false documents, manipulate bids or reviews, harass other users, access an account without authority, or interfere with the security or operation of the service.</p>
+      </PolicySection>
 
-      <h2>Contact</h2>
-      <p>
-        <a className="text-indigo-700" href="mailto:support@dealker.in">support@dealker.in</a>
-      </p>
-    </>
+      <PolicySection id="content" title="Intellectual property, reviews and user content">
+        <p>Dealkr and its licensors retain their rights in the apps, website and branding. You may use them to access the service under these terms. You retain rights in content you submit and give us permission to use and display it as needed to run the service, show listings or reviews, and handle requests or disputes. Submit only content you have the right to share. We may remove content that violates these terms or applicable law.</p>
+      </PolicySection>
+
+      <PolicySection id="account-deletion" title="Suspension, termination and account deletion">
+        <p>We may restrict or close an account for violations of these terms, suspected fraud, safety concerns or where legally required. You can request closure using <strong>Profile → Delete account</strong> in either app or through the <Link href="/delete-account">account deletion page</Link>. Before deleting, resolve open transactions, disputes or balances. The <Link href="/privacy#retention">Privacy Policy</Link> explains which records we keep.</p>
+      </PolicySection>
+
+      <PolicySection id="liability" title="Availability and limitation of liability">
+        <p>Service availability can vary and estimated prices, delivery dates and repair timelines may change. Independent sellers and repair shops are responsible for their goods and work. To the extent permitted by law, Dealkr is not liable for indirect or consequential losses arising from use of the service. These terms preserve your statutory consumer rights and any liability that cannot be excluded under applicable law.</p>
+      </PolicySection>
+
+      <PolicySection id="disputes" title="Disputes, governing law and jurisdiction">
+        <p>Indian law governs these terms. Subject to your statutory right to use an appropriate consumer or other forum, competent courts in {legalConfig.jurisdictionCity} have jurisdiction. Start by contacting support with the transaction reference and a description of the issue. If it remains unresolved, contact the Grievance Officer.</p>
+      </PolicySection>
+
+      <PolicySection id="changes" title="Changes to these terms">
+        <p>We publish revisions here and update the date above. We provide additional notice when required by law.</p>
+      </PolicySection>
+      <PolicyContacts />
+    </article>
   )
 }

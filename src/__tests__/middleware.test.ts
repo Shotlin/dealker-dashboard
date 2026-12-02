@@ -8,25 +8,26 @@
  * `jsdom` environment because Next polyfills them via standard Web APIs.
  */
 
-import { describe, expect, it } from "vitest"
+import { afterEach, describe, expect, it, vi } from "vitest"
 import { NextRequest } from "next/server"
 
 import { middleware } from "@/middleware"
 
 interface MakeRequestOpts {
   pathname: string
+  host?: string
   /** Cookie map. `undefined` keys are skipped. */
   cookies?: Record<string, string | undefined>
 }
 
-function makeRequest({ pathname, cookies = {} }: MakeRequestOpts): NextRequest {
+function makeRequest({ pathname, host = "example.test", cookies = {} }: MakeRequestOpts): NextRequest {
   const url = `https://example.test${pathname}`
   const cookieHeader = Object.entries(cookies)
     .filter(([, v]) => v !== undefined)
     .map(([k, v]) => `${k}=${v as string}`)
     .join("; ")
   return new NextRequest(url, {
-    headers: cookieHeader ? { cookie: cookieHeader } : undefined,
+    headers: { host, ...(cookieHeader ? { cookie: cookieHeader } : {}) },
   })
 }
 
@@ -65,7 +66,7 @@ describe("middleware — unauthenticated", () => {
     expect(res.headers.get("location")).toBeNull()
   })
 
-  it.each(["/privacy", "/terms", "/about"])("serves the public page %s without a login", (pathname) => {
+  it.each(["/privacy", "/terms", "/about", "/refund-policy", "/delete-account"])("serves the public page %s without a login", (pathname) => {
     const res = middleware(makeRequest({ pathname }))
     expect(res.headers.get("location")).toBeNull()
     expect(res.status).toBe(200)
@@ -77,6 +78,45 @@ describe("middleware — unauthenticated", () => {
       expect(res.status).toBe(200)
       expect(res.headers.get("location")).toBeNull()
     }
+  })
+})
+
+describe("middleware — public-only hosts", () => {
+  afterEach(() => vi.unstubAllEnvs())
+
+  it.each([
+    "/about", "/privacy", "/privacy/", "/terms", "/refund-policy", "/delete-account",
+    "/dealkr-mark.png", "/footer/home-filled.png", "/_next/static/chunk.js",
+    "/_next/image", "/favicon.ico", "/robots.txt", "/sitemap.xml",
+  ])("allows %s regardless of dashboard cookies", (pathname) => {
+    for (const host of ["dealkr.in", "WWW.DEALKR.IN:443"]) {
+      const res = middleware(makeRequest({
+        pathname, host, cookies: { auth_session: "1", "is-super-admin": "0" },
+      }))
+      expect(res.status).toBe(200)
+      expect(res.headers.get("location")).toBeNull()
+    }
+  })
+
+  it.each([
+    "/", "/login", "/login/", "/dashboard", "/settings/legal-pages", "/api/v1/health",
+    "/privacy-extra", "/privacy/internal", "/orders.csv", "/favicon.ico/other",
+    "/_next-lookalike/static/extra",
+  ])("returns 404 for %s even with an admin session", (pathname) => {
+    for (const cookies of [{}, { auth_session: "1", "is-super-admin": "1" }]) {
+      const res = middleware(makeRequest({ pathname, host: "www.dealkr.in", cookies }))
+      expect(res.status).toBe(404)
+      expect(res.headers.get("location")).toBeNull()
+    }
+  })
+
+  it("adds configured hosts while preserving standard dashboard routing on other hosts", () => {
+    vi.stubEnv("PUBLIC_SITE_HOSTS", " preview.example.test, legal.example.test ")
+    expect(middleware(makeRequest({ pathname: "/login", host: "preview.example.test" })).status).toBe(404)
+    expect(middleware(makeRequest({ pathname: "/privacy", host: "legal.example.test" })).status).toBe(200)
+    expect(middleware(makeRequest({ pathname: "/login", host: "dealkr.in" })).status).toBe(404)
+    expect(middleware(makeRequest({ pathname: "/login" })).status).toBe(200)
+    expect(middleware(makeRequest({ pathname: "/settings/legal-pages" })).status).toBe(307)
   })
 })
 

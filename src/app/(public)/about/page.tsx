@@ -1,26 +1,22 @@
-export const metadata = { title: "About us" }
+import { legalConfig } from "@/lib/legal-config"
+import { PolicyContacts, PolicySection, publicMetadata } from "../legal-components"
+
+export const metadata = publicMetadata("About", "Learn about the Dealkr marketplace and how to contact us.", "/about")
 
 export default function AboutPage() {
   return (
-    <>
+    <article>
       <h1>About Dealkr</h1>
-      <p className="text-slate-500">India&apos;s marketplace for phones and electronics.</p>
-      <p>
-        Dealkr brings buyers, verified sellers and repair shops together in one app. You can buy new and
-        refurbished phones and accessories, bid in live auctions, sell your old phone for a fair price,
-        exchange it when you upgrade, and get quotes from repair shops near you.
-      </p>
-      <h2>What you can do</h2>
-      <ul>
-        <li>Shop phones, accessories and electronics from Dealkr and verified sellers.</li>
-        <li>Join live auctions and win devices at a price you choose.</li>
-        <li>Sell or exchange your old phone and get paid after inspection.</li>
-        <li>Book a repair and compare offers from nearby repair shops.</li>
-      </ul>
-      <h2>Contact</h2>
-      <p>
-        Email <a className="text-indigo-700" href="mailto:support@dealker.in">support@dealker.in</a>.
-      </p>
-    </>
+      <p>{legalConfig.entityName} operates Dealkr, a marketplace for phones and electronics in India.</p>
+      <PolicySection id="services" title="What you can do">
+        <ul>
+          <li>Buy phones, accessories and electronics from marketplace sellers.</li>
+          <li>Bid on devices in live auctions.</li>
+          <li>Request offers to sell or exchange an eligible device.</li>
+          <li>Compare repair offers and arrange service with a repair shop.</li>
+        </ul>
+      </PolicySection>
+      <PolicyContacts />
+    </article>
   )
 }

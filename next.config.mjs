@@ -1,5 +1,10 @@
+import nextConstants from "next/constants.js";
+import { assertProductionLegalConfig } from "./src/lib/legal-config-core.mjs";
+
 /** @type {import('next').NextConfig} */
 const nextConfig = {
+  // Let middleware apply the host gate before redirecting trailing slashes.
+  skipTrailingSlashRedirect: true,
   eslint: {
     // Pre-existing lint errors in other modules should not block production builds
     ignoreDuringBuilds: true,
@@ -45,4 +50,7 @@ const nextConfig = {
   },
 };
 
-export default nextConfig;
+export default function configure(phase) {
+  if (phase === nextConstants.PHASE_PRODUCTION_BUILD) assertProductionLegalConfig();
+  return nextConfig;
+}

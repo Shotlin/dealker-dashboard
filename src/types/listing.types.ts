@@ -64,6 +64,10 @@ export interface ListingDetail {
   seller_sku: string | null
   handling_time_days: number | null
   cod_eligible: boolean
+  partial_payment_enabled: boolean
+  partial_type: "PERCENT" | "FLAT"
+  partial_value: number | string
+  partial_admin_locked: boolean
   nationwide_shipping_enabled: boolean
   local_delivery_enabled: boolean
   weight_grams: number | null
@@ -104,6 +108,10 @@ export interface ListingInput {
   specifications?: Record<string, string>
   handlingTimeDays?: number
   codEligible?: boolean
+  partialPaymentEnabled?: boolean
+  partialType?: "PERCENT" | "FLAT"
+  partialValue?: number
+  partialAdminLocked?: boolean
   nationwide?: boolean
   localDelivery?: boolean
 }

@@ -25,14 +25,14 @@ interface FormState {
   condition: ListingCondition; conditionNotes: string; usageDuration: string; warrantyInfo: string
   accessoriesIncluded: string; batteryHealth: string; serialNumber: string; imei: string; hasInvoice: boolean
   images: string[]; price: string; mrp: string; stock: string; sku: string
-  handlingTimeDays: string; codEligible: boolean; nationwide: boolean; localDelivery: boolean
+  handlingTimeDays: string; codEligible: boolean; partialOn: boolean; partialType: "PERCENT" | "FLAT"; partialValue: string; partialLocked: boolean; nationwide: boolean; localDelivery: boolean
   specs: { k: string; v: string }[]
 }
 
 const empty: FormState = {
   ownerVendorId: "", name: "", brand: "", categoryId: "", description: "", condition: "NEW", conditionNotes: "", usageDuration: "", warrantyInfo: "",
   accessoriesIncluded: "", batteryHealth: "", serialNumber: "", imei: "", hasInvoice: true, images: [], price: "", mrp: "", stock: "1", sku: "",
-  handlingTimeDays: "2", codEligible: true, nationwide: true, localDelivery: true, specs: [{ k: "", v: "" }],
+  handlingTimeDays: "2", codEligible: true, partialOn: false, partialType: "PERCENT", partialValue: "", partialLocked: false, nationwide: true, localDelivery: true, specs: [{ k: "", v: "" }],
 }
 
 const fromDetail = (d: ListingDetail): FormState => ({
@@ -41,6 +41,7 @@ const fromDetail = (d: ListingDetail): FormState => ({
   accessoriesIncluded: d.accessories_included ?? "", batteryHealth: d.battery_health ? String(d.battery_health) : "",
   serialNumber: d.serial_number ?? "", imei: d.imei ?? "", hasInvoice: d.has_invoice, images: d.images, price: String(d.selling_price), mrp: d.mrp ? String(d.mrp) : "",
   stock: String(d.stock_quantity), sku: d.seller_sku ?? "", handlingTimeDays: String(d.handling_time_days ?? 2), codEligible: d.cod_eligible,
+  partialOn: !!d.partial_payment_enabled, partialType: d.partial_type ?? "PERCENT", partialValue: Number(d.partial_value) > 0 ? String(Number(d.partial_value)) : "", partialLocked: !!d.partial_admin_locked,
   nationwide: d.nationwide_shipping_enabled, localDelivery: d.local_delivery_enabled,
   specs: Object.entries(d.specifications ?? {}).map(([k, v]) => ({ k, v: String(v) })).concat([{ k: "", v: "" }]),
 })
@@ -82,10 +83,14 @@ export function ListingForm({ initial }: { initial?: ListingDetail }) {
       batteryHealth: f.batteryHealth ? Number(f.batteryHealth) : null, serialNumber: f.serialNumber.trim() || undefined, imei: f.imei.trim() || undefined, hasInvoice: f.hasInvoice,
       images: f.images, price: Number(f.price), mrp: f.mrp ? Number(f.mrp) : null, stock: used ? Math.min(1, Number(f.stock)) : Number(f.stock),
       sku: f.sku.trim() || undefined, specifications, handlingTimeDays: Number(f.handlingTimeDays || 2), codEligible: f.codEligible,
+      partialPaymentEnabled: f.partialOn, partialType: f.partialType, partialValue: f.partialOn ? Number(f.partialValue || 0) : 0, partialAdminLocked: f.partialLocked,
       nationwide: f.nationwide, localDelivery: f.localDelivery,
     }
     if (f.images.length < 3) return toast.error("Add at least 3 photos of the item")
     if (!body.categoryId) return toast.error("Choose a category")
+    if (f.partialOn && !(Number(f.partialValue) > 0)) return toast.error("Enter the partial payment amount or percentage")
+    if (f.partialOn && f.partialType === "PERCENT" && Number(f.partialValue) > 100) return toast.error("Percentage cannot exceed 100")
+    if (f.partialOn && f.partialType === "FLAT" && Number(f.partialValue) >= Number(f.price)) return toast.error("Flat advance must be less than the price")
     if (used && !f.conditionNotes.trim()) return toast.error("Describe the condition of this used item")
     if (editing) update.mutate(body, { onSuccess: () => router.push("/products") })
     else create.mutate(body, { onSuccess: () => router.push("/products") })
@@ -193,6 +198,49 @@ export function ListingForm({ initial }: { initial?: ListingDetail }) {
                 <Switch checked={f[k]} onCheckedChange={(v) => set(k, v)} />
               </div>
             ))}
+          </div>
+        </CardContent>
+      </Card>
+
+      <Card className="shadow-none">
+        <CardHeader><CardTitle className="text-base">Partial payment (pay a part now, rest on delivery)</CardTitle></CardHeader>
+        <CardContent className="space-y-4">
+          <div className="flex items-center justify-between rounded-lg border p-3">
+            <span className="text-sm font-medium">Allow partial payment on this product</span>
+            <Switch checked={f.partialOn} onCheckedChange={(v) => set("partialOn", v)} />
+          </div>
+          {f.partialOn && (() => {
+            const price = Number(f.price) || 0
+            const v = Number(f.partialValue) || 0
+            const now = f.partialType === "PERCENT" ? Math.min(price, (price * v) / 100) : Math.min(price, v)
+            return (
+              <>
+                <div className="grid gap-4 sm:grid-cols-2">
+                  <Field label="Advance type">
+                    <div className="inline-flex rounded-lg border p-0.5">
+                      {(["PERCENT", "FLAT"] as const).map((t) => (
+                        <button key={t} type="button" onClick={() => set("partialType", t)}
+                          className={`rounded-md px-4 py-1.5 text-sm font-medium ${f.partialType === t ? "bg-emerald-600 text-white" : "text-muted-foreground"}`}>
+                          {t === "PERCENT" ? "% Percentage" : "₹ Flat amount"}
+                        </button>
+                      ))}
+                    </div>
+                  </Field>
+                  <Field label={f.partialType === "PERCENT" ? "Percentage of price (%)" : "Flat amount per unit (₹)"}>
+                    <Input type="number" min={0} value={f.partialValue} onChange={(e) => set("partialValue", e.target.value)} placeholder={f.partialType === "PERCENT" ? "e.g. 10" : "e.g. 500"} />
+                  </Field>
+                </div>
+                {price > 0 && v > 0 && (
+                  <div className="rounded-lg bg-emerald-50 p-3 text-sm text-emerald-800">
+                    Customer pays <b>₹{now.toLocaleString("en-IN")}</b> now · <b>₹{(price - now).toLocaleString("en-IN")}</b> on delivery
+                  </div>
+                )}
+              </>
+            )
+          })()}
+          <div className="flex items-center justify-between rounded-lg border p-3">
+            <div><span className="text-sm font-medium">Lock this setting</span><p className="text-xs text-muted-foreground">Vendor cannot change partial payment on this product</p></div>
+            <Switch checked={f.partialLocked} onCheckedChange={(v) => set("partialLocked", v)} />
           </div>
         </CardContent>
       </Card>

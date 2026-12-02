@@ -206,7 +206,6 @@ function JourneyPanelSettings() {
         <div className="grid gap-4 sm:grid-cols-3">
           <NumField id="jw" label="Offers stay open for" unit="minutes" value={Number(f.offerWindowMinutes)} onChange={(n) => setF({ ...f, offerWindowMinutes: n })} hint="After this the customer can refresh to get new offers." />
           <NumField id="jr" label="Offer refreshes per request" value={Number(f.maxOfferRefreshes)} onChange={(n) => setF({ ...f, maxOfferRefreshes: n })} />
-          <NumField id="js" label="Estimate range width" unit="%" value={Number(f.estimateSpreadPct)} onChange={(n) => setF({ ...f, estimateSpreadPct: n })} hint="The ₹ range shown before offers arrive, centred on the system value." />
         </div>
       </section>
       <section className="rounded-xl border bg-card p-4">

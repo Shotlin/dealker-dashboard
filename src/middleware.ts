@@ -31,13 +31,18 @@
 
 import { NextResponse } from "next/server"
 import type { NextRequest } from "next/server"
+import { publicLinks } from "./lib/public-routes"
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Constants
 // ─────────────────────────────────────────────────────────────────────────────
 
 /** Routes that don't require authentication. */
-const PUBLIC_ROUTES = ["/login", "/privacy", "/terms", "/about"] as const
+const LEGAL_ROUTES = publicLinks.map(({ href }) => href)
+const PUBLIC_ROUTES = ["/login", ...LEGAL_ROUTES]
+const PUBLIC_HOSTS = ["dealkr.in", "www.dealkr.in"]
+const PUBLIC_ASSET_DIRECTORIES = ["/_next", "/footer", "/preview-assets", "/sounds"]
+const PUBLIC_FILES = ["/dealkr-mark.png", "/favicon.ico", "/robots.txt", "/sitemap.xml"]
 
 /**
  * Routes a vendor without an active shop (and ≥2 assignments) is allowed to
@@ -113,13 +118,37 @@ function matchesAnyRoute(
 
 export function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl
+  const host = (request.headers.get("host") || request.nextUrl.hostname)
+    .toLowerCase().replace(/:\d+$/, "").replace(/\.$/, "")
+  const extraHosts = (process.env.PUBLIC_SITE_HOSTS ?? "").toLowerCase().split(",")
+    .map((value) => value.trim().replace(/\.$/, "")).filter(Boolean)
+  const normalizedPath = pathname.replace(/\/$/, "")
+
+  if (PUBLIC_HOSTS.includes(host) || extraHosts.includes(host)) {
+    if (
+      LEGAL_ROUTES.some((route) => route === normalizedPath) ||
+      PUBLIC_FILES.includes(pathname) ||
+      matchesAnyRoute(pathname, PUBLIC_ASSET_DIRECTORIES)
+    ) {
+      return NextResponse.next()
+    }
+    return new NextResponse("Not found", { status: 404 })
+  }
+
+  // Preserve Next's permanent trailing-slash redirect on dashboard hosts.
+  if (pathname !== "/" && normalizedPath !== pathname) {
+    const url = request.nextUrl.clone()
+    url.pathname = normalizedPath
+    return NextResponse.redirect(url, 308)
+  }
 
   // Skip Next.js internals, API routes, and any path with a file extension.
   // These never need auth or shop-routing checks.
   if (
     pathname.startsWith("/_next") ||
     pathname.startsWith("/api") ||
-    pathname.includes(".")
+    pathname.includes(".") ||
+    pathname.startsWith("/favicon.ico")
   ) {
     return NextResponse.next()
   }
@@ -187,13 +216,5 @@ export function middleware(request: NextRequest) {
 // ─────────────────────────────────────────────────────────────────────────────
 
 export const config = {
-  matcher: [
-    /*
-     * Match all request paths except:
-     * - _next/static (static files)
-     * - _next/image (image optimization)
-     * - favicon.ico
-     */
-    "/((?!_next/static|_next/image|favicon.ico).*)",
-  ],
+  matcher: "/:path*",
 }
