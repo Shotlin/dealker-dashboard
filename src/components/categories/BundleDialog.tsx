@@ -29,7 +29,19 @@ interface BundleDialogProps {
   onClose: () => void;
 }
 
-const INITIAL = { name: "", description: "", image_url: "" };
+const INITIAL = { name: "", description: "", image_url: "", brands: "", minDiscount: "", tags: "" };
+
+const csv = (v: string) => v.split(",").map((x) => x.trim()).filter(Boolean);
+
+/** Live rules so an offer bundle (e.g. "Apple 50% off") fills itself; null = hand-picked products only. */
+function buildRules(f: typeof INITIAL) {
+  const brands = csv(f.brands);
+  const tags = csv(f.tags);
+  const min = Number(f.minDiscount);
+  const hasMin = f.minDiscount.trim() !== "" && Number.isFinite(min) && min > 0;
+  if (!brands.length && !tags.length && !hasMin) return null;
+  return { brands, tags, ...(hasMin ? { min_discount: Math.min(min, 95) } : {}) };
+}
 
 export function BundleDialog({ open, onClose }: BundleDialogProps) {
   const [form, setForm] = useState(INITIAL);
@@ -47,6 +59,7 @@ export function BundleDialog({ open, onClose }: BundleDialogProps) {
         name: form.name,
         description: form.description || undefined,
         image_url: form.image_url || undefined,
+        bundle_rules: buildRules(form),
       },
       { onSuccess: handleClose },
     );
@@ -86,6 +99,31 @@ export function BundleDialog({ open, onClose }: BundleDialogProps) {
               placeholder="Brief description"
               maxLength={500}
             />
+          </div>
+          <div className="space-y-2 rounded-md border border-dashed p-3">
+            <Label>Offer rules (optional)</Label>
+            <p className="text-xs text-muted-foreground">
+              Fill the bundle automatically, on top of any products you add by hand. Example: brand &ldquo;Apple&rdquo; with
+              minimum discount 20 → every Apple product that is at least 20% off.
+            </p>
+            <Input
+              value={form.brands}
+              onChange={(e) => setForm({ ...form, brands: e.target.value })}
+              placeholder="Brands, comma separated (Apple, Samsung)"
+            />
+            <div className="grid grid-cols-2 gap-2">
+              <Input
+                value={form.minDiscount}
+                onChange={(e) => setForm({ ...form, minDiscount: e.target.value })}
+                placeholder="Min discount %"
+                inputMode="numeric"
+              />
+              <Input
+                value={form.tags}
+                onChange={(e) => setForm({ ...form, tags: e.target.value })}
+                placeholder="Product tags, comma separated"
+              />
+            </div>
           </div>
           <div className="space-y-2">
             <Label>Bundle Image</Label>

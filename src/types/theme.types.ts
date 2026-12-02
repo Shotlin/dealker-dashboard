@@ -27,6 +27,27 @@ export interface SearchZoneTheme {
   promoBoxImageUrl: string | null
   /** Image-only "Mobile Sell" box next to the search bar. */
   sellBoxImageUrl?: string | null
+  /** Where the legacy promo-box image goes when tapped (an in-app path or https URL). */
+  promoBoxLink?: string | null
+  /** Offer chips right of the search bar (replace the single promo box when present). */
+  promoChips?: PromoChip[]
+}
+
+/** One tappable offer beside the search bar, e.g. "Apple devices · 50% off". */
+export interface PromoChip {
+  id: string
+  title: string
+  /** Second line, e.g. "Up to 50% off". */
+  subtitle?: string
+  /** Optional artwork; without it the chip is drawn from title + colours. */
+  imageUrl?: string | null
+  bgColor: string
+  textColor: string
+  /** In-app path (/categories/:id/products, /product/:id, /search?q=Apple) or https URL. */
+  link: string
+  /** Only show to customers within 5 km of a vendor that offers exchange. */
+  nearbyExchangeOnly?: boolean
+  active?: boolean
 }
 
 /**

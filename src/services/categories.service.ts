@@ -55,6 +55,8 @@ export async function createCategory(payload: {
   sort_order?: number
   exchange_enabled?: boolean
   category_type?: CategoryType
+  /** Offer-bundle rules (brands / tags / category_ids / min_discount); null = hand-picked only. */
+  bundle_rules?: Record<string, unknown> | null
 }) {
   const { data } = await api.post<ApiResponse<Category>>("/categories", payload)
   return data.data

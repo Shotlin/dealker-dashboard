@@ -9,6 +9,8 @@ import { Label } from "@/components/ui/label"
 import { Switch } from "@/components/ui/switch"
 import { ThemeColorPicker } from "@/components/themes/ThemeColorPicker"
 import { ThemeImageUploader } from "@/components/themes/ThemeImageUploader"
+import { LinkPicker } from "@/components/builder/LinkPicker"
+import { PromoChipsEditor } from "@/components/builder/PromoChipsEditor"
 import { useUpdateTheme } from "@/hooks/useThemes"
 import {
   DEFAULT_HOME_LOOK,
@@ -319,6 +321,21 @@ function RegionFields({
               patchSections({
                 searchZone: { ...sections.searchZone, promoBoxImageUrl },
               })
+            }
+          />
+          <div className="space-y-1">
+            <Label className="text-xs">Promo box opens</Label>
+            <LinkPicker
+              value={sections.searchZone.promoBoxLink ?? ""}
+              onChange={(promoBoxLink) =>
+                patchSections({ searchZone: { ...sections.searchZone, promoBoxLink } })
+              }
+            />
+          </div>
+          <PromoChipsEditor
+            chips={sections.searchZone.promoChips ?? []}
+            onChange={(promoChips) =>
+              patchSections({ searchZone: { ...sections.searchZone, promoChips } })
             }
           />
         </div>
