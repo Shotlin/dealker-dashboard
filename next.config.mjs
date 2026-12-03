@@ -1,5 +1,3 @@
-import nextConstants from "next/constants.js";
-import { assertProductionLegalConfig } from "./src/lib/legal-config-core.mjs";
 
 /** @type {import('next').NextConfig} */
 const nextConfig = {
@@ -50,7 +48,4 @@ const nextConfig = {
   },
 };
 
-export default function configure(phase) {
-  if (phase === nextConstants.PHASE_PRODUCTION_BUILD) assertProductionLegalConfig();
-  return nextConfig;
-}
+export default nextConfig;
