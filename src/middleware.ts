@@ -40,7 +40,7 @@ import { publicLinks } from "./lib/public-routes"
 /** Routes that don't require authentication. */
 const LEGAL_ROUTES = publicLinks.map(({ href }) => href)
 const PUBLIC_ROUTES = ["/login", ...LEGAL_ROUTES]
-const PUBLIC_HOSTS = ["dealkr.in", "www.dealkr.in"]
+const PUBLIC_HOSTS = ["dealkr.com", "www.dealkr.com"]
 const PUBLIC_ASSET_DIRECTORIES = ["/_next", "/footer", "/preview-assets", "/sounds"]
 const PUBLIC_FILES = ["/dealkr-mark.png", "/favicon.ico", "/robots.txt", "/sitemap.xml"]
 

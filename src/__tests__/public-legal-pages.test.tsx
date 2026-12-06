@@ -54,7 +54,7 @@ describe("public legal pages", () => {
     [privacy, "/privacy"], [terms, "/terms"], [refunds, "/refund-policy"],
     [deletion, "/delete-account"], [about, "/about"],
   ] as const)("uses the public canonical origin and indexable metadata for %j", (metadata, path) => {
-    expect(metadata.alternates?.canonical).toBe(`https://dealkr.in${path}`)
+    expect(metadata.alternates?.canonical).toBe(`https://dealkr.com${path}`)
     expect(metadata.robots).toEqual({ index: true, follow: true })
   })
 })

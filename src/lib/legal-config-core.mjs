@@ -1,6 +1,6 @@
 // Shared by Next's build configuration and the server-rendered public pages.
 export const LEGAL_PLACEHOLDER = "[TO BE PROVIDED BY OWNER]"
-export const DEFAULT_PUBLIC_DOMAIN = "https://dealkr.in"
+export const DEFAULT_PUBLIC_DOMAIN = "https://dealkr.com"
 
 const fields = {
   entityName: ["NEXT_PUBLIC_LEGAL_ENTITY_NAME"],
@@ -8,7 +8,7 @@ const fields = {
   grievanceOfficerName: ["NEXT_PUBLIC_LEGAL_GRIEVANCE_OFFICER_NAME"],
   grievanceEmail: ["NEXT_PUBLIC_LEGAL_GRIEVANCE_EMAIL"],
   grievancePhone: ["NEXT_PUBLIC_LEGAL_GRIEVANCE_PHONE"],
-  supportEmail: ["NEXT_PUBLIC_LEGAL_SUPPORT_EMAIL", "support@dealkr.in"],
+  supportEmail: ["NEXT_PUBLIC_LEGAL_SUPPORT_EMAIL", "support@dealkr.com"],
   supportPhone: ["NEXT_PUBLIC_LEGAL_SUPPORT_PHONE", "+91 70117 49005"],
   jurisdictionCity: ["NEXT_PUBLIC_LEGAL_JURISDICTION_CITY"],
   publicDomain: ["NEXT_PUBLIC_LEGAL_PUBLIC_DOMAIN", DEFAULT_PUBLIC_DOMAIN],

@@ -8,9 +8,9 @@ describe("public legal configuration", () => {
       entityName: LEGAL_PLACEHOLDER,
       address: LEGAL_PLACEHOLDER,
       jurisdictionCity: LEGAL_PLACEHOLDER,
-      supportEmail: "support@dealkr.in",
+      supportEmail: "support@dealkr.com",
       supportPhone: "+91 70117 49005",
-      publicDomain: "https://dealkr.in",
+      publicDomain: "https://dealkr.com",
     })
     expect(isLegalConfigComplete({})).toBe(false)
   })
