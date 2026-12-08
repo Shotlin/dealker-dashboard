@@ -10,6 +10,7 @@ import { Skeleton } from "@/components/ui/skeleton"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { KycSheet, VendorStatusBadge } from "@/components/vendors/KycSheet"
+import { KycQuickReview } from "@/components/vendors/KycQuickReview"
 import { useDebounce } from "@/hooks/useDebounce"
 import { useKycList, useKycSummary } from "@/hooks/useKyc"
 import { cn } from "@/lib/utils"
@@ -29,6 +30,7 @@ export default function VendorsPage() {
   const [search, setSearch] = useState("")
   const [page, setPage] = useState(1)
   const [openId, setOpenId] = useState<string | null>(null)
+  const [quickId, setQuickId] = useState<string | null>(null)
   const q = useDebounce(search, 300)
   const summary = useKycSummary()
   const g = GROUPS.find((x) => x.key === group)!
@@ -74,7 +76,7 @@ export default function VendorsPage() {
             {list.isLoading ? Array.from({ length: 6 }).map((_, i) => <TableRow key={i}><TableCell colSpan={8}><Skeleton className="h-11" /></TableCell></TableRow>)
               : rows.length === 0 ? <TableRow><TableCell colSpan={8} className="h-44 text-center text-muted-foreground"><Building2 className="mx-auto mb-2 h-8 w-8 opacity-40" />No vendors in this view.</TableCell></TableRow>
               : rows.map((r) => (
-                <TableRow key={r.id} className="cursor-pointer" onClick={() => setOpenId(r.id)}>
+                <TableRow key={r.id} className="cursor-pointer" onClick={() => setQuickId(r.id)}>
                   <TableCell>
                     <p className="text-sm font-medium">{r.name}</p>
                     <p className="text-xs text-muted-foreground">{r.email} · {r.phone}</p>
@@ -93,6 +95,7 @@ export default function VendorsPage() {
                   <TableCell className="text-xs text-muted-foreground">{new Date(r.submitted_at ?? r.created_at).toLocaleDateString("en-IN", { day: "numeric", month: "short" })}</TableCell>
                   <TableCell><VendorStatusBadge status={r.status} /></TableCell>
                   <TableCell onClick={(e) => e.stopPropagation()}>
+                    <Button size="sm" className="mr-1 h-7 text-xs" onClick={() => setQuickId(r.id)} data-testid="kyc-view">View</Button>
                     <Button variant="ghost" size="sm" className="h-7 text-xs" asChild><Link href={`/subscriptions?vendor=${r.id}&name=${encodeURIComponent(r.name)}`}>Timeline</Link></Button>
                   </TableCell>
                 </TableRow>
@@ -109,6 +112,7 @@ export default function VendorsPage() {
         </div>
       </Card>
 
+      <KycQuickReview id={quickId} onClose={() => setQuickId(null)} onOpenFull={(id) => { setQuickId(null); setOpenId(id) }} />
       <KycSheet id={openId} onClose={() => setOpenId(null)} />
     </div>
   )
