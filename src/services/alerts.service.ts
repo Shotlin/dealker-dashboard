@@ -23,7 +23,10 @@ export interface AlertRow {
 
 export interface AlertSetting { type: string; label: string; grp: string; enabled: boolean; severity: Severity; min_amount: number | null }
 
+export interface PendingWork { map: Record<string, number>; items: Array<{ key: string; label: string; count: number }>; total: number }
+
 export const alertsApi = {
+  pending: () => api.get<ApiResponse<PendingWork>>("/admin/alerts/pending").then((r) => r.data.data),
   list: (params: Record<string, unknown>) =>
     api
       .get<{ data: AlertRow[]; meta: { page: number; limit: number; total: number; totalPages: number } }>("/admin/alerts", { params: clean(params) })

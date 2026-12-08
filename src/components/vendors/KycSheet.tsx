@@ -31,7 +31,7 @@ export function VendorStatusBadge({ status }: { status: VendorStatus }) {
 }
 
 const DOC_LABEL: Record<string, string> = {
-  GSTIN_CERTIFICATE: "GST certificate", PAN_CARD: "PAN card", BANK_CANCELLED_CHEQUE: "Cancelled cheque", TRADE_LICENSE: "Trade licence", FSSAI_LICENSE: "FSSAI licence", OTHER: "Other",
+  GSTIN_CERTIFICATE: "GST certificate", PAN_CARD: "PAN card", BANK_CANCELLED_CHEQUE: "Cancelled cheque", UDYAM_CERTIFICATE: "Udyam (MSME) certificate", TRADE_LICENSE: "Trade licence", FSSAI_LICENSE: "FSSAI licence", OTHER: "Other",
 }
 const DOC_STATUS: Record<string, string> = { PENDING: "bg-amber-50 text-amber-700", VERIFIED: "bg-emerald-50 text-emerald-700", REJECTED: "bg-red-50 text-red-700", EXPIRED: "bg-slate-100 text-slate-600" }
 
@@ -146,9 +146,10 @@ export function KycSheet({ id, onClose }: { id: string | null; onClose: () => vo
                     <TabsContent value="business" className="mt-4 space-y-5">
                       <div className="grid gap-4 sm:grid-cols-2">
                         <Field label="Legal name" value={p?.legal_name} />
-                        <Field label="GSTIN" value={p?.gstin} />
+                        <Field label="Verifies with" value={p?.business_proof_type === "MSME" ? "MSME (Udyam)" : p?.business_proof_type === "GST" || p?.gstin ? "GST" : null} />
+                        {p?.business_proof_type === "MSME" ? <Field label="Udyam number" value={p?.udyam_number} /> : <Field label="GSTIN" value={p?.gstin} />}
                         <Field label="PAN" value={p?.pan_number} />
-                        <Field label="Trade licence" value={p?.trade_license_number} />
+                        {p?.trade_license_number ? <Field label="Trade licence" value={p.trade_license_number} /> : null}
                       </div>
                       <div className="space-y-2 rounded-xl border p-3">
                         <Info icon={MapPin}>{[p?.address_line1, p?.city, p?.state, p?.pincode].filter(Boolean).join(", ") || "No address provided"}</Info>

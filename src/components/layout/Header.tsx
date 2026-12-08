@@ -20,6 +20,7 @@ import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/comp
 import { useConnectionStatus } from "@/hooks/useSocket"
 import { useAlertUnread } from "@/hooks/useAlerts"
 import { GlobalSearch } from "./GlobalSearch"
+import { usePendingWork } from "@/hooks/useAlerts"
 import { NotificationPanel } from "./NotificationPanel"
 import { ReconnectingIndicator } from "./reconnecting-indicator"
 import { ThemeToggle } from "./ThemeToggle"
@@ -50,7 +51,8 @@ const STATUS = {
 export function Header() {
   const pathname = usePathname()
   const segments = pathname.split("/").filter(Boolean)
-  const unread = useAlertUnread().data?.total ?? 0
+  const unread = (useAlertUnread().data?.total ?? 0)
+  const todo = usePendingWork().data?.total ?? 0
   const conn = STATUS[useConnectionStatus()]
 
   return (
@@ -114,9 +116,9 @@ export function Header() {
             className="relative h-9 w-9"
           >
             <Bell className="h-4 w-4 text-muted-foreground" />
-            {unread > 0 && (
-              <Badge className="absolute -right-0.5 -top-0.5 h-4 min-w-4 justify-center px-1 text-[10px]">
-                {unread > 99 ? "99+" : unread}
+            {Math.max(unread, todo) > 0 && (
+              <Badge className="absolute -right-0.5 -top-0.5 h-4 min-w-4 justify-center bg-red-500 px-1 text-[10px] text-white hover:bg-red-500">
+                {Math.max(unread, todo) > 99 ? "99+" : Math.max(unread, todo)}
               </Badge>
             )}
           </Button>

@@ -19,6 +19,7 @@ export interface KycDetail {
   vendor: { id: string; name: string; email: string; phone: string; status: VendorStatus; is_active: boolean; created_at: string }
   profile: {
     legal_name: string | null; gstin: string | null; pan_number: string | null; trade_license_number: string | null; fssai_license: string | null
+    udyam_number: string | null; business_proof_type: "GST" | "MSME" | null
     address_line1: string | null; address_line2: string | null; city: string | null; state: string | null; pincode: string | null
   } | null
   documents: KycDocument[]

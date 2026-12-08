@@ -38,7 +38,7 @@ import {
 import { usePendingActions } from "@/hooks/useDashboard"
 import { useSupportStats } from "@/hooks/useSupport"
 import { useListingStats } from "@/hooks/useListings"
-import { useAlertUnread } from "@/hooks/useAlerts"
+import { useAlertUnread, usePendingWork } from "@/hooks/useAlerts"
 import { featureForPath, useFeatures } from "@/hooks/useFeatures"
 import { useMenuVisibility } from "@/hooks/useRBAC"
 import { useAuthStore } from "@/store/auth.store"
@@ -94,12 +94,12 @@ function NavEntry({ item, badge }: { item: NavItem; badge: number }) {
           {locked && <Lock aria-label="In development" className="ml-auto !size-3.5 opacity-60" />}
         </Link>
       </SidebarMenuButton>
-      {badge > 0 && <SidebarMenuBadge>{badge > 99 ? "99+" : badge}</SidebarMenuBadge>}
+      {badge > 0 && <SidebarMenuBadge className="bg-red-500 text-white" data-testid="nav-badge">{badge > 99 ? "99+" : badge}</SidebarMenuBadge>}
     </SidebarMenuItem>
   )
 }
 
-function NavGroup({ section, badges }: { section: NavSection; badges: Record<string, number> }) {
+function NavGroup({ section, badges, owners }: { section: NavSection; badges: Record<string, number>; owners: Set<NavItem> }) {
   // One hook call per section keeps hook order stable; items without an id
   // resolve to the empty string, which `useMenuVisibility` treats as allowed.
   const visibility = useMenuVisibility(section.items.map((i) => i.id ?? ""))
@@ -114,7 +114,7 @@ function NavGroup({ section, badges }: { section: NavSection; badges: Record<str
             <NavEntry
               key={item.id ?? item.href}
               item={item}
-              badge={item.badgeKey ? badges[item.badgeKey] ?? 0 : 0}
+              badge={item.badgeKey ? badges[item.badgeKey] ?? 0 : owners.has(item) ? badges[`href:${item.href}`] ?? 0 : 0}
             />
           ))}
         </SidebarMenu>
@@ -185,7 +185,13 @@ export function AppSidebar(props: React.ComponentProps<typeof Sidebar>) {
   const { data: support } = useSupportStats()
   const { data: listingStats } = useListingStats()
   const { data: alertUnread } = useAlertUnread()
-  const badges = {
+  const { data: work } = usePendingWork()
+  // A page linked from several menu entries (e.g. /vendors-marketplace) shows its red count once, on the first entry.
+  const owners = new Set<NavItem>()
+  const seen = new Set<string>()
+  for (const sec of NAV_SECTIONS) for (const it of sec.items) if (!it.badgeKey && !seen.has(it.href)) { seen.add(it.href); owners.add(it) }
+  const badges: Record<string, number> = {
+    ...Object.fromEntries(Object.entries(work?.map ?? {}).map(([href, n]) => [`href:${href}`, n])),
     supportUnread: support?.unread ?? 0,
     pendingOrders: pending?.pendingOrders ?? 0,
     pendingListings: listingStats?.pending ?? 0,
@@ -213,7 +219,7 @@ export function AppSidebar(props: React.ComponentProps<typeof Sidebar>) {
       </SidebarHeader>
       <SidebarContent>
         {NAV_SECTIONS.map((section) => (
-          <NavGroup key={section.section} section={section} badges={badges} />
+          <NavGroup key={section.section} section={section} badges={badges} owners={owners} />
         ))}
       </SidebarContent>
       <SidebarFooter>

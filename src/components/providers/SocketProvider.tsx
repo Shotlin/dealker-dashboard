@@ -17,6 +17,7 @@ import {
   unregisterSocketDisconnect,
 } from "@/lib/socket-registry"
 import { playOrderSound } from "@/lib/orderSound"
+import { playAlertTone, TONE_FOR_TYPE } from "@/lib/alertSound"
 
 const SocketContext = createContext<Socket | null>(null)
 
@@ -258,6 +259,40 @@ export function SocketProvider({ children }: { children: ReactNode }) {
       if (e?.conversationId) qc.invalidateQueries({ queryKey: ["crm", "messages", e.conversationId] })
     })
 
+    // Types that already have their own dedicated live event/toast (or are routine) never double-toast here.
+    const QUIET = new Set(["NEW_ORDER", "LOW_STOCK", "PAYMENT_RECEIVED", "SUPPORT_MESSAGE"])
+    type LiveAlert = { id: number; type: string; severity: string; title: string; body?: string | null; link?: string | null; type_label?: string | null }
+    let burst: LiveAlert[] = []
+    let burstTimer: ReturnType<typeof setTimeout> | null = null
+    const flushBurst = () => {
+      const batch = burst
+      burst = []
+      burstTimer = null
+      const loud = batch.filter((a) => !QUIET.has(a.type))
+      const tone = batch.map((a) => TONE_FOR_TYPE[a.type]).find(Boolean)
+      if (tone) playAlertTone(tone)
+      if (loud.length > 3) {
+        toast.info(`${loud.length} new notifications`, { description: "Open the bell to see what needs your attention." })
+      } else {
+        for (const a of loud) {
+          const show = a.severity === "CRITICAL" ? toast.error : a.severity === "WARNING" ? toast.warning : toast.info
+          show(a.title, {
+            description: a.body ?? a.type_label ?? undefined,
+            action: a.link ? { label: "Open", onClick: () => { window.location.href = a.link as string } } : undefined,
+          })
+        }
+      }
+      const qc = getQueryClient()
+      qc.invalidateQueries({ queryKey: ["alerts"] })
+      qc.invalidateQueries({ queryKey: ["dashboard-home"] })
+      qc.invalidateQueries({ queryKey: ["support"] })
+    }
+    // ── Notification centre: any new admin alert arrives live; a burst (bulk import) is collapsed into one toast ──
+    s.on("admin:alert", (a: LiveAlert) => {
+      burst.push(a)
+      if (!burstTimer) burstTimer = setTimeout(flushBurst, 400)
+    })
+
     // Notification for any push
     s.on("notification", (n) => {
       useNotificationStore.getState().addNotification({
@@ -284,6 +319,7 @@ export function SocketProvider({ children }: { children: ReactNode }) {
     registerSocketDisconnect(disconnectFn)
 
     return () => {
+      if (burstTimer) clearTimeout(burstTimer)
       unregisterSocketDisconnect(disconnectFn)
       s.disconnect()
       setSocket(null)

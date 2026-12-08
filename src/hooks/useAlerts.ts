@@ -9,6 +9,8 @@ const errMsg = (e: unknown) => (e as { response?: { data?: { message?: string } 
 
 /** Header badge — polled so new alerts show up without a reload. */
 export const useAlertUnread = () => useQuery({ queryKey: ["alerts", "unread"], queryFn: alertsApi.unread, refetchInterval: 20_000, staleTime: 10_000 })
+/** Work still waiting per sidebar section (live; also refetched when a socket alert arrives). */
+export const usePendingWork = () => useQuery({ queryKey: ["alerts", "pending"], queryFn: alertsApi.pending, refetchInterval: 60_000, staleTime: 15_000 })
 export const useAlerts = (filters: Record<string, unknown>) =>
   useQuery({ queryKey: ["alerts", "list", filters], queryFn: () => alertsApi.list(filters), placeholderData: keepPreviousData, refetchInterval: 30_000 })
 export const useAlertSettings = () => useQuery({ queryKey: ["alerts", "settings"], queryFn: alertsApi.settings })

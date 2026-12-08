@@ -15,6 +15,7 @@ import { ActiveShopCookieSync } from "@/hooks/useActiveShopCookieSync"
 import { useAuthStore } from "@/store/auth.store"
 import { validateSession } from "@/services/auth.service"
 import { unlockOrderSounds } from "@/lib/orderSound"
+import { unlockAlertSounds } from "@/lib/alertSound"
 
 export default function DashboardLayout({
   children,
@@ -37,7 +38,7 @@ export default function DashboardLayout({
   // click/keydown anywhere in the dashboard so the later programmatic
   // play() triggered by a Socket.IO event isn't silently rejected.
   useEffect(() => {
-    const unlock = () => unlockOrderSounds()
+    const unlock = () => { unlockOrderSounds(); unlockAlertSounds() }
     window.addEventListener("click", unlock, { once: true })
     window.addEventListener("keydown", unlock, { once: true })
     return () => {
