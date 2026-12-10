@@ -24,5 +24,23 @@ export function useKycActions(id: string) {
       mutationFn: ({ docId, ...b }: { docId: string; status: "VERIFIED" | "REJECTED" | "PENDING"; reason?: string }) => kycApi.reviewDoc(id, docId, b),
       onSuccess: refresh, onError: (e) => toast.error(errMsg(e)),
     }),
+    setActive: useMutation({
+      mutationFn: (b: { active: boolean; comments?: string }) => kycApi.setActive(id, b.active, b.comments),
+      onSuccess: (_d, v) => { refresh(); toast.success(v.active ? "Vendor is active and the store is live" : "Vendor deactivated, the store is offline") },
+      onError: (e) => toast.error(errMsg(e)),
+    }),
+    shopActive: useMutation({
+      mutationFn: (b: { shopId: string; active: boolean }) => kycApi.setShopActive(id, b.shopId, b.active),
+      onSuccess: (_d, v) => { refresh(); toast.success(v.active ? "Shop is on" : "Shop is off") },
+      onError: (e) => toast.error(errMsg(e)),
+    }),
+    editDoc: useMutation({
+      mutationFn: async (b: { docId: string; number?: string; file?: File }) => {
+        if (b.number !== undefined) await kycApi.editDoc(id, b.docId, b.number)
+        if (b.file) await kycApi.replaceDoc(id, b.docId, b.file)
+      },
+      onSuccess: (_d, v) => { refresh(); toast.success(v.file ? "New document saved. Approve it when it looks right." : "Document details saved") },
+      onError: (e) => toast.error(errMsg(e)),
+    }),
   }
 }

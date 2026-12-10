@@ -1,7 +1,7 @@
 "use client"
 
 import { useEffect, useState } from "react"
-import { Building2, CheckCircle2, ExternalLink, FileText, Mail, MapPin, Phone, ShieldAlert, ShieldCheck, Store, XCircle } from "lucide-react"
+import { Building2, CheckCircle2, ExternalLink, FileText, Mail, MapPin, Pencil, Phone, ShieldAlert, ShieldCheck, Store, XCircle } from "lucide-react"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
@@ -12,6 +12,9 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { Textarea } from "@/components/ui/textarea"
 import { useKycActions, useKycDetail } from "@/hooks/useKyc"
 import { cn, formatINR } from "@/lib/utils"
+import { Switch } from "@/components/ui/switch"
+import { DocumentEditDialog } from "./DocumentEditDialog"
+import { VendorActiveSwitch } from "./VendorActiveSwitch"
 import type { KycAction, KycDocument, VendorStatus } from "@/types/kyc.types"
 
 export const STATUS_META: Record<VendorStatus, { label: string; cls: string }> = {
@@ -59,7 +62,8 @@ function Field({ label, value }: { label: string; value?: string | null }) {
 
 export function KycSheet({ id, onClose }: { id: string | null; onClose: () => void }) {
   const { data, isLoading } = useKycDetail(id)
-  const { review, reviewDoc } = useKycActions(id ?? "")
+  const { review, reviewDoc, shopActive } = useKycActions(id ?? "")
+  const [editDoc, setEditDoc] = useState<KycDocument | null>(null)
   const [pending, setPending] = useState<KycAction | null>(null)
   const [note, setNote] = useState("")
   const [override, setOverride] = useState(false)
@@ -89,7 +93,10 @@ export function KycSheet({ id, onClose }: { id: string | null; onClose: () => vo
       <Sheet open={Boolean(id)} onOpenChange={(o) => !o && onClose()}>
         <SheetContent className="flex w-full flex-col gap-0 p-0 sm:max-w-2xl">
           <SheetHeader className="space-y-2 border-b px-5 py-4 text-left">
-            <SheetTitle className="flex items-center gap-2 pr-6 text-lg">{v?.name ?? "Vendor"}{v && <VendorStatusBadge status={v.status} />}</SheetTitle>
+            <div className="flex items-start justify-between gap-3 pr-8">
+              <SheetTitle className="flex flex-wrap items-center gap-2 text-lg">{v?.name ?? "Vendor"}{v && <VendorStatusBadge status={v.status} />}</SheetTitle>
+              {v && <VendorActiveSwitch vendorId={v.id} status={v.status} isActive={v.is_active} />}
+            </div>
             {v && p?.legal_name && <p className="text-sm text-muted-foreground">{p.legal_name}</p>}
           </SheetHeader>
 
@@ -126,16 +133,17 @@ export function KycSheet({ id, onClose }: { id: string | null; onClose: () => vo
                               <span className="mt-0.5 flex h-9 w-9 items-center justify-center rounded-lg bg-muted"><FileText className="h-4 w-4" /></span>
                               <div>
                                 <p className="text-sm font-medium">{DOC_LABEL[d.document_type] ?? d.document_type}</p>
-                                <p className="text-xs text-muted-foreground">{d.document_number ? `No. ${d.document_number} · ` : ""}Uploaded {new Date(d.created_at).toLocaleDateString("en-IN", { day: "numeric", month: "short" })}</p>
+                                <p className="text-xs text-muted-foreground">{d.document_number ? `No. ${d.document_number} · ` : ""}Sent {new Date(d.created_at).toLocaleString("en-IN", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" })}</p>
                                 {d.file_url && <a href={d.file_url} target="_blank" rel="noreferrer" className="mt-1 inline-flex items-center gap-1 text-xs text-primary hover:underline"><ExternalLink className="h-3 w-3" />Open document</a>}
                               </div>
                             </div>
                             <span className={cn("rounded-full px-2 py-0.5 text-[11px] font-medium", DOC_STATUS[d.status])}>{d.status === "REJECTED" ? "Rejected" : d.status === "VERIFIED" ? "Verified" : d.status === "PENDING" ? "Awaiting review" : "Expired"}</span>
                           </div>
                           {d.rejection_reason && <p className="mt-2 rounded bg-red-50 p-2 text-xs text-red-700">Rejected: {d.rejection_reason}</p>}
-                          {d.reviewed_by_name && <p className="mt-1 text-[11px] text-muted-foreground">Reviewed by {d.reviewed_by_name}{d.reviewed_at ? ` · ${new Date(d.reviewed_at).toLocaleDateString("en-IN", { day: "numeric", month: "short" })}` : ""}</p>}
+                          {d.reviewed_by_name && <p className="mt-1 text-[11px] text-muted-foreground">{d.status === "VERIFIED" ? "Verified" : "Reviewed"} by {d.reviewed_by_name}{d.reviewed_at ? ` · ${new Date(d.reviewed_at).toLocaleString("en-IN", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" })}` : ""}</p>}
                           <div className="mt-2 flex gap-2">
                             {d.status !== "VERIFIED" && <Button size="sm" variant="outline" className="text-emerald-700" disabled={reviewDoc.isPending} onClick={() => reviewDoc.mutate({ docId: d.id, status: "VERIFIED" })}><CheckCircle2 className="mr-1 h-3.5 w-3.5" />Verify</Button>}
+                            <Button size="sm" variant="outline" onClick={() => setEditDoc(d)} data-testid="kyc-sheet-doc-edit"><Pencil className="mr-1 h-3.5 w-3.5" />Edit</Button>
                             {d.status !== "REJECTED" && <Button size="sm" variant="outline" className="text-red-600" onClick={() => { setRejectDoc(d); setDocReason("") }}><XCircle className="mr-1 h-3.5 w-3.5" />Reject</Button>}
                             {d.status !== "PENDING" && <Button size="sm" variant="ghost" disabled={reviewDoc.isPending} onClick={() => reviewDoc.mutate({ docId: d.id, status: "PENDING" })}>Reset</Button>}
                           </div>
@@ -173,7 +181,8 @@ export function KycSheet({ id, onClose }: { id: string | null; onClose: () => vo
                       {data.shops.map((s) => (
                         <div key={s.id} className="flex items-center justify-between rounded-xl border p-3 text-sm">
                           <span className="flex items-center gap-2"><Store className="h-4 w-4 text-muted-foreground" /><span><span className="font-medium">{s.name}</span><br /><span className="text-xs text-muted-foreground">{s.city}, {s.state} {s.pincode}</span></span></span>
-                          <span className="text-right text-xs text-muted-foreground">Commission {Number(s.commission_rate)}%<br />{s.is_active ? "Store live" : "Store offline"}</span>
+                          <span className="flex items-center gap-3 text-right text-xs text-muted-foreground"><span>Commission {Number(s.commission_rate)}%<br />{s.is_active ? "Store live" : "Store offline"}</span>
+                            <Switch checked={s.is_active} disabled={shopActive.isPending} aria-label={`Shop ${s.name} on`} onCheckedChange={(on) => shopActive.mutate({ shopId: s.id, active: on })} /></span>
                         </div>
                       ))}
                       {data.shops.length === 0 && <p className="text-sm text-muted-foreground">No store set up yet.</p>}
@@ -244,6 +253,7 @@ export function KycSheet({ id, onClose }: { id: string | null; onClose: () => vo
           </DialogFooter>
         </DialogContent>
       </Dialog>
+      <DocumentEditDialog vendorId={v?.id ?? ""} doc={editDoc} label={editDoc ? (DOC_LABEL[editDoc.document_type] ?? editDoc.document_type) : "document"} onClose={() => setEditDoc(null)} />
     </>
   )
 }

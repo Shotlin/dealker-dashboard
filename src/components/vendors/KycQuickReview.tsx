@@ -9,7 +9,7 @@
 import { useEffect, useState } from "react"
 import { useQueryClient } from "@tanstack/react-query"
 import { toast } from "sonner"
-import { CheckCircle2, ExternalLink, FileText, Loader2, XCircle } from "lucide-react"
+import { CheckCircle2, ExternalLink, FileText, Loader2, Pencil, XCircle } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { Skeleton } from "@/components/ui/skeleton"
@@ -18,6 +18,9 @@ import { useKycDetail } from "@/hooks/useKyc"
 import { kycApi } from "@/services/kyc.admin.service"
 import { cn } from "@/lib/utils"
 import { VendorStatusBadge } from "./KycSheet"
+import { DocumentEditDialog } from "./DocumentEditDialog"
+import { VendorActiveSwitch } from "./VendorActiveSwitch"
+import { useKycActions } from "@/hooks/useKyc"
 
 const DOC_LABEL: Record<string, string> = {
   GSTIN_CERTIFICATE: "GST certificate", PAN_CARD: "PAN card", BANK_CANCELLED_CHEQUE: "Cancelled cheque", UDYAM_CERTIFICATE: "Udyam certificate", TRADE_LICENSE: "Trade licence", FSSAI_LICENSE: "FSSAI licence", OTHER: "Other",
@@ -35,8 +38,12 @@ export function KycQuickReview({ id, onClose, onOpenFull }: { id: string | null;
   const [reason, setReason] = useState("")
   const [makeLive, setMakeLive] = useState(true)
   const [busy, setBusy] = useState(false)
+  const { reviewDoc } = useKycActions(id ?? "")
+  const [editing, setEditing] = useState(false)
+  const [docRejecting, setDocRejecting] = useState(false)
+  const [docReason, setDocReason] = useState("")
 
-  useEffect(() => { setActive(null); setRejecting(false); setReason(""); setMakeLive(true) }, [id])
+  useEffect(() => { setActive(null); setRejecting(false); setReason(""); setMakeLive(true); setEditing(false); setDocRejecting(false); setDocReason("") }, [id])
 
   const v = data?.vendor
   const p = data?.profile
@@ -79,7 +86,10 @@ export function KycQuickReview({ id, onClose, onOpenFull }: { id: string | null;
     <Dialog open={Boolean(id)} onOpenChange={(o) => !o && !busy && onClose()}>
       <DialogContent className="flex h-[90vh] max-h-[90vh] w-full flex-col gap-0 p-0 sm:max-w-5xl" data-testid="kyc-quick-review">
         <DialogHeader className="space-y-1 border-b px-5 py-4 text-left">
-          <DialogTitle className="flex items-center gap-2 pr-8 text-lg">{v?.name ?? "Vendor"}{v && <VendorStatusBadge status={v.status} />}</DialogTitle>
+          <div className="flex items-start justify-between gap-3 pr-8">
+            <DialogTitle className="flex items-center gap-2 text-lg">{v?.name ?? "Vendor"}{v && <VendorStatusBadge status={v.status} />}</DialogTitle>
+            {v && <VendorActiveSwitch vendorId={v.id} status={v.status} isActive={v.is_active} />}
+          </div>
           <DialogDescription className="text-xs">
             {p?.legal_name ? `${p.legal_name} · ` : ""}{[p?.gstin && `GSTIN ${p.gstin}`, p?.pan_number && `PAN ${p.pan_number}`, p?.udyam_number && `Udyam ${p.udyam_number}`, [p?.city, p?.state].filter(Boolean).join(", ")].filter(Boolean).join(" · ") || "No business details provided"}
             {v && <> · {v.phone}</>}
@@ -117,6 +127,28 @@ export function KycQuickReview({ id, onClose, onOpenFull }: { id: string | null;
           </div>
         )}
 
+        {data && doc && (
+          <div className="flex flex-wrap items-center justify-between gap-3 border-t bg-white px-4 py-3" data-testid="kyc-doc-actions">
+            <div className="space-y-0.5 text-xs text-muted-foreground">
+              <p><span className="font-medium text-foreground">{DOC_LABEL[doc.document_type] ?? doc.document_type}</span> · sent {new Date(doc.created_at).toLocaleString("en-IN", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" })}</p>
+              <p>
+                {doc.status === "VERIFIED" ? <span className="text-emerald-700">Verified{doc.reviewed_by_name ? ` by ${doc.reviewed_by_name}` : ""}{doc.reviewed_at ? ` · ${new Date(doc.reviewed_at).toLocaleString("en-IN", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" })}` : ""}</span>
+                  : doc.status === "REJECTED" ? <span className="text-red-600">Rejected{doc.rejection_reason ? `: ${doc.rejection_reason}` : ""}</span>
+                  : "Not verified yet"}
+              </p>
+            </div>
+            <div className="flex items-center gap-2">
+              <Button className="bg-emerald-600 text-white hover:bg-emerald-700" disabled={reviewDoc.isPending || doc.status === "VERIFIED"} onClick={() => reviewDoc.mutate({ docId: doc.id, status: "VERIFIED" })} data-testid="kyc-doc-approve">
+                <CheckCircle2 className="mr-1.5 h-4 w-4" />Approve
+              </Button>
+              <Button variant="outline" disabled={reviewDoc.isPending} onClick={() => setEditing(true)} data-testid="kyc-doc-edit"><Pencil className="mr-1.5 h-4 w-4" />Edit</Button>
+              <Button className="bg-red-600 text-white hover:bg-red-700" disabled={reviewDoc.isPending || doc.status === "REJECTED"} onClick={() => { setDocRejecting(true); setDocReason("") }} data-testid="kyc-doc-reject">
+                <XCircle className="mr-1.5 h-4 w-4" />Reject
+              </Button>
+            </div>
+          </div>
+        )}
+
         {data && (
           <div className="space-y-3 border-t bg-white p-4">
             {doc?.file_url && (
@@ -146,9 +178,9 @@ export function KycQuickReview({ id, onClose, onOpenFull }: { id: string | null;
                   </label>
                   <div className="flex items-center gap-2">
                     {blocked && <span className="max-w-xs text-xs text-amber-700">{blocked}</span>}
-                    <Button className="bg-red-600 text-white hover:bg-red-700" disabled={busy} onClick={() => setRejecting(true)} data-testid="kyc-reject"><XCircle className="mr-1.5 h-4 w-4" />Reject</Button>
+                    <Button className="bg-red-600 text-white hover:bg-red-700" disabled={busy} onClick={() => setRejecting(true)} data-testid="kyc-reject"><XCircle className="mr-1.5 h-4 w-4" />Reject vendor</Button>
                     <Button className="bg-emerald-600 text-white hover:bg-emerald-700" disabled={busy || Boolean(blocked)} onClick={approve} data-testid="kyc-approve">
-                      {busy ? <Loader2 className="mr-1.5 h-4 w-4 animate-spin" /> : <CheckCircle2 className="mr-1.5 h-4 w-4" />}Approve
+                      {busy ? <Loader2 className="mr-1.5 h-4 w-4 animate-spin" /> : <CheckCircle2 className="mr-1.5 h-4 w-4" />}Approve vendor
                     </Button>
                   </div>
                 </div>
@@ -162,6 +194,20 @@ export function KycQuickReview({ id, onClose, onOpenFull }: { id: string | null;
           </div>
         )}
       </DialogContent>
+
+      <DocumentEditDialog vendorId={id ?? ""} doc={editing ? doc ?? null : null} label={doc ? (DOC_LABEL[doc.document_type] ?? doc.document_type) : "document"} onClose={() => setEditing(false)} />
+
+      <Dialog open={docRejecting} onOpenChange={(o) => !o && setDocRejecting(false)}>
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader><DialogTitle>Reject {doc ? (DOC_LABEL[doc.document_type] ?? "document") : "document"}</DialogTitle><DialogDescription>The vendor sees this reason and can upload a new file.</DialogDescription></DialogHeader>
+          <Textarea rows={3} value={docReason} onChange={(e) => setDocReason(e.target.value)} placeholder="e.g. Image is blurry — please upload a clear scan" />
+          <div className="flex justify-end gap-2">
+            <Button variant="ghost" onClick={() => setDocRejecting(false)}>Cancel</Button>
+            <Button variant="destructive" disabled={!docReason.trim() || reviewDoc.isPending} data-testid="kyc-doc-reject-confirm"
+              onClick={() => doc && reviewDoc.mutate({ docId: doc.id, status: "REJECTED", reason: docReason.trim() }, { onSuccess: () => setDocRejecting(false) })}>Reject document</Button>
+          </div>
+        </DialogContent>
+      </Dialog>
     </Dialog>
   )
 }
