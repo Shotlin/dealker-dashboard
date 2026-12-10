@@ -31,7 +31,7 @@ export function NotificationPanel({ children }: { children: React.ReactNode }) {
     return () => window.removeEventListener("dealkr-alert-mute", sync)
   }, [])
   const unread = useAlertUnread()
-  const feed = useAlerts({ limit: 10 })
+  const feed = useAlerts({ limit: 40 })
   const work = usePendingWork()
   const { markRead, markAllRead } = useAlertActions()
   const count = unread.data?.total ?? 0
