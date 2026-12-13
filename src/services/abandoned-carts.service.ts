@@ -42,8 +42,8 @@ export async function getAbandonedCarts(filters: AbandonedCartFilters = {}) {
   }
 }
 
-export async function getAbandonedCartsSummary() {
-  const { data } = await api.get<ApiResponse<AbandonedCartSummary>>("/admin/abandoned-carts/summary")
+export async function getAbandonedCartsSummary(channel?: "B2C" | "B2B") {
+  const { data } = await api.get<ApiResponse<AbandonedCartSummary>>("/admin/abandoned-carts/summary", { params: channel ? { channel } : {} })
   return data.data
 }
 

@@ -44,8 +44,12 @@ import { useMenuVisibility } from "@/hooks/useRBAC"
 import { useAuthStore } from "@/store/auth.store"
 import { NAV_SECTIONS, type NavItem, type NavSection } from "./nav-config"
 
+const NAV_HREFS = NAV_SECTIONS.flatMap((s) => s.items.map((i) => i.href))
+
+/** Active on the page itself or below it, unless a more specific menu entry owns that sub-path (/orders vs /orders/b2b). */
 function isPathActive(pathname: string, href: string) {
-  return pathname === href || pathname.startsWith(`${href}/`)
+  const under = (h: string) => pathname === h || pathname.startsWith(`${h}/`)
+  return under(href) && !NAV_HREFS.some((h) => h.length > href.length && h.startsWith(`${href}/`) && under(h))
 }
 
 function NavEntry({ item, badge }: { item: NavItem; badge: number }) {

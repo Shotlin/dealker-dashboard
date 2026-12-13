@@ -88,7 +88,7 @@ export const NAV_SECTIONS: NavSection[] = [
     section: "Orders",
     items: [
       { label: "B2C Orders", href: "/orders", icon: ClipboardList, badgeKey: "pendingOrders" },
-      { label: "B2B Orders", href: "/vendors-marketplace", icon: Boxes },
+      { label: "B2B Orders", href: "/orders/b2b", icon: Boxes },
       { label: "Auction Orders", href: "/orders/auction", icon: Gavel },
       { label: "Exchange Orders", href: "/exchange-requests", icon: Repeat },
       { label: "Seller Orders", href: "/seller-orders", icon: Package },

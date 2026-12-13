@@ -11,6 +11,7 @@ import { useMutation, useQuery, useQueryClient, keepPreviousData } from "@tansta
 import { toast } from "sonner"
 import { AlertTriangle, CheckCircle2, IndianRupee, PhoneCall, XCircle } from "lucide-react"
 import { PageHeader } from "@/components/shared/PageHeader"
+import { CartsView } from "@/components/abandoned-carts/CartsView"
 import { QueryErrorBlock } from "@/components/shared/query-error-block"
 import { StatCard } from "@/components/dashboard/StatCard"
 import { Badge } from "@/components/ui/badge"
@@ -103,6 +104,24 @@ function FollowUpSheet({ row, onClose }: { row: B2bAbandonedRow | null; onClose:
 }
 
 export default function AbandonedB2bPage() {
+  const [tab, setTab] = useState<"carts" | "unpaid">("carts")
+  return (
+    <div className="space-y-4">
+      <PageHeader title="Abandoned carts · B2B" subtitle="Wholesale carts vendors left behind, and vendor orders that were never paid">
+        <Button size="sm" variant="outline" asChild><Link href="/abandoned-carts">B2C carts</Link></Button>
+      </PageHeader>
+      <div className="flex w-fit rounded-lg border p-0.5">
+        {([["carts", "Carts"], ["unpaid", "Unpaid orders"]] as const).map(([v, l]) => (
+          <button key={v} type="button" onClick={() => setTab(v)}
+            className={cn("rounded-md px-3 py-1.5 text-xs font-medium", tab === v ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:text-foreground")}>{l}</button>
+        ))}
+      </div>
+      {tab === "carts" ? <CartsView channel="B2B" /> : <UnpaidOrders />}
+    </div>
+  )
+}
+
+function UnpaidOrders() {
   const [state, setState] = useState("")
   const [hours, setHours] = useState(24)
   const [search, setSearch] = useState("")
@@ -117,10 +136,6 @@ export default function AbandonedB2bPage() {
 
   return (
     <div className="space-y-6">
-      <PageHeader title="Abandoned carts · B2B" subtitle="Vendor orders that were started but never paid — chase the buyer and track what you recover.">
-        <Button size="sm" variant="outline" asChild><Link href="/abandoned-carts">B2C carts</Link></Button>
-      </PageHeader>
-
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <StatCard label="Not contacted" value={s ? String(s.open) : "—"} icon={<AlertTriangle className="h-4 w-4 text-amber-500" />} />
         <StatCard label="Wholesale value at risk" value={s ? inr(s.atRiskValue) : "—"} icon={<IndianRupee className="h-4 w-4 text-red-500" />} />

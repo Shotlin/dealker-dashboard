@@ -121,10 +121,12 @@ export function AbandonedCartDetailDrawer({ cartId, open, onClose }: AbandonedCa
                   {cart.status === "OPEN" && (
                     <div className="space-y-1.5">
                       <div className="flex flex-wrap items-center gap-2">
-                        <Button size="sm" className="h-8 text-xs" onClick={() => setQuickOpen(true)}>
-                          <Gift className="h-3.5 w-3.5 mr-1" />
-                          Quick Coupon
-                        </Button>
+                        {cart.channel !== "B2B" && (
+                          <Button size="sm" className="h-8 text-xs" onClick={() => setQuickOpen(true)}>
+                            <Gift className="h-3.5 w-3.5 mr-1" />
+                            Quick Coupon
+                          </Button>
+                        )}
                         <Button
                           size="sm"
                           variant="outline"
@@ -135,20 +137,22 @@ export function AbandonedCartDetailDrawer({ cartId, open, onClose }: AbandonedCa
                           <Bell className="h-3.5 w-3.5 mr-1" />
                           Send Reminder
                         </Button>
-                        <Button
-                          size="sm"
-                          variant="outline"
-                          className="h-8 text-xs"
-                          onClick={() => setCouponOpen(true)}
-                        >
-                          <Ticket className="h-3.5 w-3.5 mr-1" />
-                          Custom Coupon
-                        </Button>
+                        {cart.channel !== "B2B" && (
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            className="h-8 text-xs"
+                            onClick={() => setCouponOpen(true)}
+                          >
+                            <Ticket className="h-3.5 w-3.5 mr-1" />
+                            Custom Coupon
+                          </Button>
+                        )}
                       </div>
                       {cart.reminderCooldownMs > 0 && (
                         <p className="text-[11px] text-muted-foreground">
                           Reminded recently — next reminder in {Math.ceil(cart.reminderCooldownMs / 60000)} min
-                          (Quick Coupon still available).
+                          {cart.channel !== "B2B" && "(Quick Coupon still available)."}
                         </p>
                       )}
                     </div>

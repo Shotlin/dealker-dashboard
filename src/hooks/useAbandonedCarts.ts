@@ -43,10 +43,10 @@ export function useAbandonedCarts(filters: AbandonedCartFilters = {}) {
   })
 }
 
-export function useAbandonedCartsSummary() {
+export function useAbandonedCartsSummary(channel?: "B2C" | "B2B") {
   return useQuery({
-    queryKey: qk.abandonedCartsSummary(),
-    queryFn: getAbandonedCartsSummary,
+    queryKey: [...qk.abandonedCartsSummary(), channel ?? "ALL"],
+    queryFn: () => getAbandonedCartsSummary(channel),
     staleTime: 30_000,
   })
 }

@@ -6,8 +6,8 @@ import { cn } from "@/lib/utils"
 
 /** One entry point for every order flow: B2C, B2B, Auction, Exchange, Sell-on-phone. */
 const TABS = [
-  { href: "/orders", label: "B2C orders", match: (p: string) => p === "/orders" || /^\/orders\/(?!auction)/.test(p) },
-  { href: "/vendors-marketplace", label: "B2B orders", match: (p: string) => p.startsWith("/vendors-marketplace") },
+  { href: "/orders", label: "B2C orders", match: (p: string) => p === "/orders" || /^\/orders\/(?!auction|b2b)/.test(p) },
+  { href: "/orders/b2b", label: "B2B orders", match: (p: string) => p.startsWith("/orders/b2b") },
   { href: "/orders/auction", label: "Auction orders", match: (p: string) => p.startsWith("/orders/auction") },
   { href: "/exchange-requests", label: "Exchange", match: (p: string) => p.startsWith("/exchange-requests") },
   { href: "/sell-requests", label: "Sell on phone", match: (p: string) => p.startsWith("/sell-requests") },
