@@ -24,6 +24,10 @@ export const listingsApi = {
         params: clean({ ...filters, limit: 25 }),
       })
       .then((r) => r.data),
+  units: (id: string) =>
+    api
+      .get<{ data: { unit_no: number; qc_video_url: string | null }[] }>(`/admin/listings/${id}/units`)
+      .then((r) => r.data.data),
   stats: () =>
     api
       .get<{ data: ListingStats }>("/admin/listings/stats")

@@ -5,6 +5,7 @@ import { ArrowLeft } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Skeleton } from "@/components/ui/skeleton"
 import { ListingForm } from "@/components/listings/ListingForm"
+import { ListingVideos } from "@/components/listings/ListingVideos"
 import { useListing } from "@/hooks/useListings"
 
 export default function EditListingPage({ params }: { params: { id: string } }) {
@@ -23,7 +24,10 @@ export default function EditListingPage({ params }: { params: { id: string } }) 
       ) : isError || !data ? (
         <p className="mx-auto max-w-4xl text-sm text-muted-foreground">Listing not found.</p>
       ) : (
-        <ListingForm key={data.id} initial={data} />
+        <>
+          <div className="mx-auto max-w-4xl"><ListingVideos listingId={data.id} /></div>
+          <ListingForm key={data.id} initial={data} />
+        </>
       )}
     </div>
   )

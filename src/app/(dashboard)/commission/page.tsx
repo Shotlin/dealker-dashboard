@@ -12,6 +12,9 @@ import { useQuery } from "@tanstack/react-query"
 import { Pencil, Percent, Plus, Trash2 } from "lucide-react"
 import { PageHeader } from "@/components/shared/PageHeader"
 import { DataList } from "@/components/shared/data-list"
+import { DealFees } from "@/components/money/DealFees"
+import { ProductCommissionDefault } from "@/components/money/ProductCommissionDefault"
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { QueryErrorBlock } from "@/components/shared/query-error-block"
 import { LoadingSkeleton } from "@/components/shared/LoadingSkeleton"
 import { Badge } from "@/components/ui/badge"
@@ -150,12 +153,23 @@ export default function CommissionPage() {
     <div className="space-y-6">
       <PageHeader
         title="Commission & Platform Charges"
-        subtitle="Set what the platform earns per vendor, category or product — separately for B2C and B2B."
-      >
+        subtitle="What Dealkr earns: vendor lead fees and deal commission, and the commission on product orders."
+      />
+      <Tabs defaultValue="deals">
+        <TabsList>
+          <TabsTrigger value="deals">Sell, repair &amp; auction fees</TabsTrigger>
+          <TabsTrigger value="orders">Product order rules</TabsTrigger>
+        </TabsList>
+        <TabsContent value="deals" className="pt-4">
+          <DealFees />
+        </TabsContent>
+        <TabsContent value="orders" className="space-y-6 pt-4">
+      <ProductCommissionDefault />
+      <div className="flex justify-end">
         <Button size="sm" onClick={() => setForm({ ...EMPTY })}>
           <Plus className="h-4 w-4 mr-1" /> New rule
         </Button>
-      </PageHeader>
+      </div>
 
       {/* Fee calculator */}
       <div className="rounded-lg border p-4 space-y-4">
@@ -293,6 +307,9 @@ export default function CommissionPage() {
           <Button variant="ghost" size="sm" disabled={page >= meta.totalPages} onClick={() => setPage((p) => p + 1)}>Next</Button>
         </div>
       )}
+
+        </TabsContent>
+      </Tabs>
 
       <Dialog open={!!form} onOpenChange={(o) => !o && setForm(null)}>
         <DialogContent className="sm:max-w-lg">

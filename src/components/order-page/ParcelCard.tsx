@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog"
 import { cn } from "@/lib/utils"
+import { PackingProofs } from "@/components/orders/PackingProofs"
 import { openInvoice } from "@/hooks/useOrderOverview"
 import type { OverviewSeller } from "@/types/order-overview.types"
 import { CONDITION, STEPS, StatusPill, day, dayTime, money, stepIndex } from "./helpers"
@@ -52,6 +53,8 @@ export function ParcelCard({ s, orderId, index, total }: { s: OverviewSeller; or
 
       <CardContent className="space-y-6 p-5">
         <Stepper status={s.status} />
+
+        <PackingProofs kind="seller" orderId={s.id} />
 
         {/* Who sells it */}
         <section className="space-y-3">

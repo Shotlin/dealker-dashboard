@@ -47,6 +47,7 @@ export interface ListingDetail {
   category_id: string | null
   category_name: string | null
   images: string[]
+  video_url?: string | null
   condition: ListingCondition
   condition_notes: string | null
   usage_duration: string | null

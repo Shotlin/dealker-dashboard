@@ -37,6 +37,7 @@ import {
   TableRow,
 } from "@/components/ui/table"
 import { Skeleton } from "@/components/ui/skeleton"
+import { PackingProofSwitch } from "@/components/orders/PackingProofs"
 import { PageHeader } from "@/components/shared/PageHeader"
 import { DateRangePicker } from "@/components/shared/DateRangePicker"
 import { EmptyState } from "@/components/shared/EmptyState"
@@ -448,6 +449,8 @@ function OrdersContent() {
           )}
         </div>
       </PageHeader>
+
+      <PackingProofSwitch />
 
       {/* Bulk Action Bar */}
       {selectedIds.size > 0 && canManage && (

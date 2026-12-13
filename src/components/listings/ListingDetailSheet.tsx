@@ -14,6 +14,7 @@ import { formatINR } from "@/lib/utils"
 import { QcBadge } from "@/components/qc/QcBadge"
 import { QcPanel } from "@/components/qc/QcPanel"
 import { InvoicePanel } from "@/components/invoices/InvoicePanel"
+import { ListingVideos } from "./ListingVideos"
 import { ApprovalBadge, CONDITION_META, ConditionBadge, OwnerBadge } from "./badges"
 
 function Fact({ label, value }: { label: string; value?: React.ReactNode }) {
@@ -73,6 +74,8 @@ export function ListingDetailSheet({ id, onClose }: { id: string | null; onClose
                     ))}
                   </div>
                 </div>
+
+                <ListingVideos listingId={l.id} />
 
                 <div className="flex items-end justify-between">
                   <div>

@@ -15,6 +15,7 @@ import { QueryErrorBlock } from "@/components/shared/query-error-block"
 import { StatCard } from "@/components/dashboard/StatCard"
 import { QcBadge } from "@/components/qc/QcBadge"
 import { QcPanel } from "@/components/qc/QcPanel"
+import { ListingVideos } from "@/components/listings/ListingVideos"
 import { InvoicePanel } from "@/components/invoices/InvoicePanel"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -154,6 +155,7 @@ export default function QcPage() {
           <ScrollArea className="min-h-0 flex-1">
             {open && (
               <div className="space-y-6 p-5">
+                <ListingVideos listingId={open.id} />
                 <QcPanel listingId={open.id} />
                 <div>
                   <h3 className="mb-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground">Purchase invoice</h3>

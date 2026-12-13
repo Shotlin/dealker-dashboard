@@ -11,6 +11,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Skeleton } from "@/components/ui/skeleton"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import { Textarea } from "@/components/ui/textarea"
+import { PackingProofs } from "@/components/orders/PackingProofs"
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { useB2bMutations, useB2bOrders } from "@/hooks/useB2bAdmin"
 import { useDebounce } from "@/hooks/useDebounce"
@@ -72,11 +73,27 @@ export function ResolveDialog({ order, onClose }: { order: B2bOrder | null; onCl
   )
 }
 
+function PackingDialog({ order, onClose }: { order: B2bOrder | null; onClose: () => void }) {
+  if (!order) return null
+  return (
+    <Dialog open onOpenChange={(o) => !o && onClose()}>
+      <DialogContent className="max-h-[85vh] overflow-y-auto sm:max-w-2xl">
+        <DialogHeader>
+          <DialogTitle>{order.order_number}</DialogTitle>
+          <DialogDescription>{order.seller_name} → {order.buyer_name}</DialogDescription>
+        </DialogHeader>
+        <PackingProofs kind="b2b" orderId={order.id} />
+      </DialogContent>
+    </Dialog>
+  )
+}
+
 export function OrdersTab({ initialStatus = "" }: { initialStatus?: string }) {
   const [status, setStatus] = useState(initialStatus)
   const [search, setSearch] = useState("")
   const [page, setPage] = useState(1)
   const [resolving, setResolving] = useState<B2bOrder | null>(null)
+  const [packing, setPacking] = useState<B2bOrder | null>(null)
   const q = useDebounce(search, 300)
   const { data, isLoading } = useB2bOrders({ status, search: q, page })
   const rows = data?.data ?? []
@@ -123,7 +140,10 @@ export function OrdersTab({ initialStatus = "" }: { initialStatus?: string }) {
                     : o.awb ? <span className="flex items-center gap-1"><Truck className="h-3 w-3" />{o.courier_name}<br />{o.awb}</span> : "—"}
                   {o.dispatched_at && <span className="block">Sent {dateShort(o.dispatched_at)}</span>}
                 </TableCell>
-                <TableCell>{o.status === "DISPUTED" && <Button size="sm" variant="outline" onClick={() => setResolving(o)}>Resolve</Button>}</TableCell>
+                <TableCell className="space-y-1">
+                  {o.status === "DISPUTED" && <Button size="sm" variant="outline" onClick={() => setResolving(o)}>Resolve</Button>}
+                  <Button size="sm" variant="ghost" onClick={() => setPacking(o)}>Packing</Button>
+                </TableCell>
               </TableRow>
             ))}
         </TableBody>
@@ -137,6 +157,7 @@ export function OrdersTab({ initialStatus = "" }: { initialStatus?: string }) {
         </div>
       </div>
       <ResolveDialog order={resolving} onClose={() => setResolving(null)} />
+      <PackingDialog order={packing} onClose={() => setPacking(null)} />
     </Card>
   )
 }
