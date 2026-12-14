@@ -31,6 +31,7 @@ const HELP: Record<string, string> = {
   REPAIR: "Charged to the repair shop the customer chose. Customer details stay hidden until the lead fee is paid.",
   BULK_REPAIR: "Worked out per device and added up. Devices that are not repaired carry no commission.",
   AUCTION: "No lead fee. When on, this commission replaces the order commission rules for auction sales.",
+  DEMAND: "Vendor to vendor: charged to the seller whose offer the buying vendor accepted. Both contacts stay hidden until the lead fee is paid.",
 }
 
 interface LeadRow { upTo: string; fee: string }
@@ -244,6 +245,7 @@ export function DealFees() {
               <SelectItem value="SELL">Sell requests</SelectItem>
               <SelectItem value="REPAIR">Repair requests</SelectItem>
               <SelectItem value="BULK_REPAIR">Bulk repair</SelectItem>
+              <SelectItem value="DEMAND">Demand (vendor to vendor)</SelectItem>
               <SelectItem value="PRODUCT">Product orders</SelectItem>
             </SelectContent>
           </Select>

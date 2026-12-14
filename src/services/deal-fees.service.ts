@@ -3,7 +3,7 @@
 import api from "@/lib/api"
 import type { ApiResponse } from "@/types/api.types"
 
-export type DealSection = "SELL" | "REPAIR" | "BULK_REPAIR" | "AUCTION" | "PRODUCT"
+export type DealSection = "SELL" | "REPAIR" | "BULK_REPAIR" | "AUCTION" | "DEMAND" | "PRODUCT"
 export interface LeadSlab { upTo: number | null; fee: number }
 export interface CommissionSlab { upTo: number | null; type: "PERCENT" | "FLAT"; value: number }
 
