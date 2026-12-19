@@ -17,9 +17,17 @@ export const STAGE_LABEL: Record<EvidenceStage, string> = {
   PICKUP_INSPECTION: "Pickup inspection",
   TECHNICIAN_QC: "Technician QC",
   FINAL_QC: "Final QC",
+  SELLER_ID: "Seller ID (front)",
+  SELLER_ID_BACK: "Seller ID (back)",
+  SELLER_SELFIE: "Seller selfie",
+  SELLER_INVOICE: "Phone bill / invoice",
+  PAYMENT_PROOF: "Payment proof",
+  HANDOVER_SELFIE: "Handover selfie",
   DISPUTE: "Dispute",
 }
 const STAGES = Object.keys(STAGE_LABEL) as EvidenceStage[]
+/** Stages staff can attach to from the dashboard. */
+const ADD_STAGES: EvidenceStage[] = ["CUSTOMER_SUBMISSION", "PICKUP_INSPECTION", "TECHNICIAN_QC", "FINAL_QC", "PAYMENT_PROOF", "DISPUTE"]
 
 function VerifyBadge({ m }: { m: EvidenceMedia }) {
   if (m.verification.status === "VERIFIED") return <span className="inline-flex items-center gap-0.5 text-[11px] font-medium text-emerald-700"><BadgeCheck className="h-3 w-3" aria-hidden />Verified</span>
@@ -146,7 +154,7 @@ export function EvidenceSection({ r, kind, canAdd, canReview }: { r: SellRequest
             <p className="text-sm font-medium">Stage</p>
             <Select value={stage} onValueChange={(v) => setStage(v as EvidenceStage)}>
               <SelectTrigger aria-label="Evidence stage"><SelectValue /></SelectTrigger>
-              <SelectContent>{STAGES.map((s) => <SelectItem key={s} value={s}>{STAGE_LABEL[s]}</SelectItem>)}</SelectContent>
+              <SelectContent>{ADD_STAGES.map((s) => <SelectItem key={s} value={s}>{STAGE_LABEL[s]}</SelectItem>)}</SelectContent>
             </Select>
           </div>
           <EvidenceUploader key={String(adding)} kind={kind} onChange={setStaged} onBusyChange={setBusy} />

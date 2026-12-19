@@ -12,6 +12,7 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { Skeleton } from "@/components/ui/skeleton"
 import { ConditionPill, DeviceThumb, PersonAvatar, StatusBadge, TYPE_META, fmtDateTime } from "./sell-request-ui"
 import { EvidenceSection } from "./EvidenceSection"
+import { DealProofPanel } from "./DealProofPanel"
 import { QcPanel } from "./QcPanel"
 import { JourneyPanel } from "./JourneyPanel"
 import { usePermissions } from "@/hooks/usePermissions"
@@ -197,6 +198,8 @@ export function SellRequestDetailPanel({ id, kind }: { id: string | null; kind: 
                 )}
               </div>
             )}
+
+            {!isExchange && <DealProofPanel r={r} kind={kind} />}
 
             {!isExchange && <JourneyPanel r={r} />}
 

@@ -96,6 +96,7 @@ export interface SellSettings {
 }
 
 export type EvidenceStage = "CUSTOMER_SUBMISSION" | "PICKUP_INSPECTION" | "TECHNICIAN_QC" | "FINAL_QC" | "DISPUTE"
+  | "PAYMENT_PROOF" | "HANDOVER_SELFIE" | "SELLER_ID" | "SELLER_ID_BACK" | "SELLER_SELFIE" | "SELLER_INVOICE"
 export type VerificationStatus = "PENDING" | "VERIFIED" | "REJECTED"
 
 export interface EvidenceMedia {
@@ -210,6 +211,10 @@ export interface SellJourney {
   inspection: { status: string; finalValuation: number | null; customerDecision: string; originalPrice: number | null } | null
   payout: { method: "WALLET" | "UPI" | "BANK" | null; display: string | null; status: "NONE" | "PENDING" | "PROCESSING" | "PAID" | "FAILED"; amount: number | null; reference?: string; paidAt: string | null } | null
   vendorPayment?: { status: VendorPaymentStatus; heldAmount: number | null; amountDue: number | null }
+  /** Seller documents status (files are in `media`). */
+  sellerId?: { required: boolean; submitted: boolean; type: string | null; submittedAt: string | null } | null
+  /** Direct deal: buyer pays the seller (UPI / cash) at the door or in store. */
+  deal?: { mode: string; direct: boolean; store: boolean; sellerUpi: string | null; method: string | null; reference: string | null; amount: number | null; completedAt: string | null; amountDue: number | null } | null
   payments?: Array<{ id: string; kind: "VENDOR_FUNDING" | "CUSTOMER_PAYOUT" | "VENDOR_REFUND"; method: string; amount: number; status: string; reference: string | null; note: string | null; at: string }>
 }
 
