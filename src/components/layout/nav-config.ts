@@ -200,6 +200,7 @@ export const NAV_SECTIONS: NavSection[] = [
     section: "System",
     items: [
       { label: "Activity Log", href: "/activity-log", icon: Activity },
+      { label: "App Diagnostics", href: "/app-diagnostics", icon: Smartphone },
       { label: "Team & Roles", href: "/team", icon: Shield },
       {
         id: "settings",
@@ -244,6 +245,7 @@ export const ROUTE_LABELS: Record<string, string> = {
   "theme-tabs": "Theme Tabs",
   "storefront-stores": "Stores",
   "activity-log": "Activity Log",
+  "app-diagnostics": "App Diagnostics",
   "app-branding": "Branding",
   "legal-pages": "Legal Pages",
   "order-notifications": "Order Alerts",
