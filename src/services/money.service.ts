@@ -95,6 +95,26 @@ export interface VendorWalletRow {
   total_debits: number
   last_activity: string | null
   on_hold: boolean
+  /** The vendor's real wallet (what the vendor sees and can withdraw from). `balance` above is the older settlement side. */
+  wallet_balance: number
+  held_amount: number
+  available: number
+}
+
+export interface WalletHold {
+  id: string
+  amount: number | null
+  reason: string
+  status: "ACTIVE" | "RELEASED"
+  created_at: string
+  released_at: string | null
+  release_note: string | null
+  created_by_name: string | null
+}
+
+export interface WalletHoldsView {
+  summary: { balance: number; held: number; withdrawable: number; onHold: boolean; pending: number; earnings: number } | null
+  holds: WalletHold[]
 }
 
 export interface WalletTxn {
@@ -148,5 +168,14 @@ export const vendorWalletApi = {
         `/admin/vendor-wallet/vendors/${vendorId}/entries`,
         body,
       )
+      .then((r) => r.data.data),
+  holds: (vendorId: string) =>
+    api.get<ApiResponse<WalletHoldsView>>(`/admin/vendor-wallet/vendors/${vendorId}/holds`).then((r) => r.data.data),
+  /** amount omitted/null = hold the whole wallet */
+  hold: (vendorId: string, body: { amount?: number | null; reason: string }) =>
+    api.post<ApiResponse<{ id: string }>>(`/admin/vendor-wallet/vendors/${vendorId}/holds`, body).then((r) => r.data.data),
+  releaseHold: (vendorId: string, holdId: string, note?: string) =>
+    api
+      .post<ApiResponse<{ id: string }>>(`/admin/vendor-wallet/vendors/${vendorId}/holds/${holdId}/release`, { note })
       .then((r) => r.data.data),
 }

@@ -86,3 +86,37 @@ export function useAddWalletEntry() {
     onError: (e) => toast.error(msg(e, "Could not record the entry")),
   })
 }
+
+export function useWalletHolds(vendorId: string | null) {
+  return useQuery({
+    queryKey: ["money", "wallet", "holds", vendorId] as const,
+    queryFn: () => vendorWalletApi.holds(vendorId as string),
+    enabled: !!vendorId,
+  })
+}
+
+export function useHoldWallet() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: ({ vendorId, ...body }: { vendorId: string; amount?: number | null; reason: string }) =>
+      vendorWalletApi.hold(vendorId, body),
+    onSuccess: () => {
+      toast.success("Amount put on hold. The vendor cannot withdraw it.")
+      qc.invalidateQueries({ queryKey: ["money", "wallet"] })
+    },
+    onError: (e) => toast.error(msg(e, "Could not put the amount on hold")),
+  })
+}
+
+export function useReleaseWalletHold() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: ({ vendorId, holdId, note }: { vendorId: string; holdId: string; note?: string }) =>
+      vendorWalletApi.releaseHold(vendorId, holdId, note),
+    onSuccess: () => {
+      toast.success("Hold released")
+      qc.invalidateQueries({ queryKey: ["money", "wallet"] })
+    },
+    onError: (e) => toast.error(msg(e, "Could not release the hold")),
+  })
+}

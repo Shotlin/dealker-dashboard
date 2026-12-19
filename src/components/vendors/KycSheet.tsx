@@ -34,7 +34,7 @@ export function VendorStatusBadge({ status }: { status: VendorStatus }) {
 }
 
 const DOC_LABEL: Record<string, string> = {
-  GSTIN_CERTIFICATE: "GST certificate", PAN_CARD: "PAN card", BANK_CANCELLED_CHEQUE: "Cancelled cheque", UDYAM_CERTIFICATE: "Udyam (MSME) certificate", TRADE_LICENSE: "Trade licence", FSSAI_LICENSE: "FSSAI licence", OTHER: "Other",
+  GSTIN_CERTIFICATE: "GST certificate", PAN_CARD: "PAN card", AADHAAR_FRONT: "Aadhaar card (front)", AADHAAR_BACK: "Aadhaar card (back)", BANK_CANCELLED_CHEQUE: "Cancelled cheque", UDYAM_CERTIFICATE: "Udyam (MSME) certificate", TRADE_LICENSE: "Trade licence", FSSAI_LICENSE: "FSSAI licence", OTHER: "Other",
 }
 const DOC_STATUS: Record<string, string> = { PENDING: "bg-amber-50 text-amber-700", VERIFIED: "bg-emerald-50 text-emerald-700", REJECTED: "bg-red-50 text-red-700", EXPIRED: "bg-slate-100 text-slate-600" }
 

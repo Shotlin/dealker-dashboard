@@ -21,10 +21,11 @@ export interface KycDetail {
     legal_name: string | null; gstin: string | null; pan_number: string | null; trade_license_number: string | null; fssai_license: string | null
     udyam_number: string | null; business_proof_type: "GST" | "MSME" | null
     address_line1: string | null; address_line2: string | null; city: string | null; state: string | null; pincode: string | null
+    latitude?: string | number | null; longitude?: string | number | null
   } | null
   documents: KycDocument[]
   history: { id: string; action: string; previous_status: string; new_status: string; comments: string | null; reviewer_name: string | null; created_at: string }[]
-  shops: { id: string; name: string; city: string; state: string; pincode: string; is_active: boolean; commission_rate: string; seller_rating: string | null; total_orders: number }[]
+  shops: { id: string; name: string; address_line1?: string | null; address_line2?: string | null; lat?: string | number | null; lng?: string | number | null; city: string; state: string; pincode: string; is_active: boolean; commission_rate: string; seller_rating: string | null; total_orders: number }[]
   team: { name: string | null; phone: string | null; role: string }[]
   stats: { listings: number; orders: number; gmv: number; b2b_orders: number }
   allowedActions: { action: KycAction; needsNote: boolean }[]

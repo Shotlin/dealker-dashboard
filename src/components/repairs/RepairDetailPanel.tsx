@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button"
 import { Skeleton } from "@/components/ui/skeleton"
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet"
+import { MediaLightbox } from "@/components/common/MediaLightbox"
 import { EvidenceUploader } from "@/components/sell-requests/EvidenceUploader"
 import { usePermissions } from "@/hooks/usePermissions"
 import { useRepair, useRepairAction, useRepairSettings } from "@/hooks/useRepairs"
@@ -46,6 +47,7 @@ function Evidence({ r, canAdd }: { r: Repair; canAdd: boolean }) {
   const [stage, setStage] = useState("INTAKE")
   const [staged, setStaged] = useState<EvidenceMedia[]>([])
   const [busy, setBusy] = useState(false)
+  const [view, setView] = useState<number | null>(null)
   const groups = new Map<string, Repair["media"]>()
   r.media.forEach((m) => groups.set(m.stage, [...(groups.get(m.stage) ?? []), m]))
   return (
@@ -56,7 +58,7 @@ function Evidence({ r, canAdd }: { r: Repair; canAdd: boolean }) {
           <p className="mb-1 text-xs font-medium text-muted-foreground">{STAGE_LABEL[s] ?? s}</p>
           <div className="flex flex-wrap gap-2">
             {list.map((m) => (
-              <a key={m.id} href={mediaSrc(m.url)} target="_blank" rel="noreferrer" aria-label={`Open ${m.mediaType === "VIDEO" ? "video" : "photo"} ${m.filename}`}
+              <button type="button" key={m.id} onClick={() => setView(r.media.findIndex((x) => x.id === m.id))} aria-label={`Open ${m.mediaType === "VIDEO" ? "video" : "photo"} ${m.filename}`}
                 className="relative h-16 w-16 overflow-hidden rounded-lg border bg-muted focus-visible:ring-2 focus-visible:ring-ring">
                 {m.mediaType === "IMAGE" ? (
                   // eslint-disable-next-line @next/next/no-img-element
@@ -64,11 +66,12 @@ function Evidence({ r, canAdd }: { r: Repair; canAdd: boolean }) {
                 ) : (
                   <><video src={mediaSrc(m.url)} preload="metadata" muted className="h-full w-full object-cover" /><span className="absolute inset-0 flex items-center justify-center bg-black/30"><Play className="h-5 w-5 fill-white text-white" aria-hidden /></span></>
                 )}
-              </a>
+              </button>
             ))}
           </div>
         </div>
       ))}
+      <MediaLightbox items={r.media.map((m) => ({ src: mediaSrc(m.url), type: m.mediaType === "VIDEO" ? "VIDEO" : "IMAGE", title: m.filename }))} index={view} onIndexChange={setView} />
       <Dialog open={open} onOpenChange={(o) => { if (!o) { setOpen(false); setStaged([]) } }}>
         <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-xl">
           <DialogHeader><DialogTitle>Add evidence</DialogTitle><DialogDescription>Evidence stays with this repair permanently.</DialogDescription></DialogHeader>

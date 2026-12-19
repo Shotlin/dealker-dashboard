@@ -9,7 +9,7 @@
 import { useEffect, useState } from "react"
 import { useQueryClient } from "@tanstack/react-query"
 import { toast } from "sonner"
-import { CheckCircle2, ExternalLink, FileText, Loader2, Pencil, XCircle } from "lucide-react"
+import { CheckCircle2, ExternalLink, FileText, Loader2, MapPin, MessageSquareWarning, Pencil, Store, XCircle } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { Skeleton } from "@/components/ui/skeleton"
@@ -17,13 +17,14 @@ import { Textarea } from "@/components/ui/textarea"
 import { useKycDetail } from "@/hooks/useKyc"
 import { kycApi } from "@/services/kyc.admin.service"
 import { cn } from "@/lib/utils"
+import { googleMapsUrl, joinAddress, osmEmbedUrl, pickPin } from "@/lib/kyc-location"
 import { VendorStatusBadge } from "./KycSheet"
 import { DocumentEditDialog } from "./DocumentEditDialog"
 import { VendorActiveSwitch } from "./VendorActiveSwitch"
 import { useKycActions } from "@/hooks/useKyc"
 
 const DOC_LABEL: Record<string, string> = {
-  GSTIN_CERTIFICATE: "GST certificate", PAN_CARD: "PAN card", BANK_CANCELLED_CHEQUE: "Cancelled cheque", UDYAM_CERTIFICATE: "Udyam certificate", TRADE_LICENSE: "Trade licence", FSSAI_LICENSE: "FSSAI licence", OTHER: "Other",
+  GSTIN_CERTIFICATE: "GST certificate", PAN_CARD: "PAN card", AADHAAR_FRONT: "Aadhaar card (front)", AADHAAR_BACK: "Aadhaar card (back)", BANK_CANCELLED_CHEQUE: "Cancelled cheque", UDYAM_CERTIFICATE: "Udyam certificate", TRADE_LICENSE: "Trade licence", FSSAI_LICENSE: "FSSAI licence", OTHER: "Other",
 }
 const DOT: Record<string, string> = { PENDING: "bg-amber-500", VERIFIED: "bg-emerald-500", REJECTED: "bg-red-500", EXPIRED: "bg-slate-400" }
 const errMsg = (e: unknown) => (e as { response?: { data?: { message?: string } } })?.response?.data?.message || "Something went wrong"
@@ -34,16 +35,16 @@ export function KycQuickReview({ id, onClose, onOpenFull }: { id: string | null;
   const qc = useQueryClient()
   const { data, isLoading } = useKycDetail(id)
   const [active, setActive] = useState<string | null>(null)
-  const [rejecting, setRejecting] = useState(false)
+  const [confirm, setConfirm] = useState<"ACTIVATE" | "APPROVE" | "REQUEST_CORRECTION" | "REJECT" | null>(null)
   const [reason, setReason] = useState("")
-  const [makeLive, setMakeLive] = useState(true)
+  const [zoom, setZoom] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
   const { reviewDoc } = useKycActions(id ?? "")
   const [editing, setEditing] = useState(false)
   const [docRejecting, setDocRejecting] = useState(false)
   const [docReason, setDocReason] = useState("")
 
-  useEffect(() => { setActive(null); setRejecting(false); setReason(""); setMakeLive(true); setEditing(false); setDocRejecting(false); setDocReason("") }, [id])
+  useEffect(() => { setActive(null); setConfirm(null); setReason(""); setZoom(null); setEditing(false); setDocRejecting(false); setDocReason("") }, [id])
 
   const v = data?.vendor
   const p = data?.profile
@@ -55,14 +56,26 @@ export function KycQuickReview({ id, onClose, onOpenFull }: { id: string | null;
 
   const refresh = () => { qc.invalidateQueries({ queryKey: ["kyc"] }); qc.invalidateQueries({ queryKey: ["marketplace-summary"] }); qc.invalidateQueries({ queryKey: ["alerts"] }) }
 
-  const approve = async () => {
-    if (!id) return
+  const allowedSet = new Set((data?.allowedActions ?? []).map((a) => a.action))
+  const canApprove = allowedSet.has("APPROVE")
+  const canActivate = canApprove || allowedSet.has("ACTIVATE")
+  const canCorrect = allowedSet.has("REQUEST_CORRECTION")
+  const canReject = allowedSet.has("REJECT")
+  const noteRequired = confirm === "REQUEST_CORRECTION" || confirm === "REJECT"
+
+  const run = async () => {
+    if (!id || !confirm || (noteRequired && !reason.trim())) return
     setBusy(true)
     try {
-      for (const d of docs) if (d.status === "PENDING") await kycApi.reviewDoc(id, d.id, { status: "VERIFIED" })
-      await kycApi.review(id, { action: "APPROVE" })
-      if (makeLive) await kycApi.review(id, { action: "ACTIVATE" })
-      toast.success(makeLive ? "Vendor approved and store is live" : "Vendor approved")
+      if (confirm === "ACTIVATE" || confirm === "APPROVE") {
+        for (const d of docs) if (d.status === "PENDING") await kycApi.reviewDoc(id, d.id, { status: "VERIFIED" })
+        if (confirm === "ACTIVATE") await kycApi.setActive(id, true, reason.trim() || undefined)
+        else await kycApi.review(id, { action: "APPROVE", comments: reason.trim() || undefined })
+        toast.success(confirm === "ACTIVATE" ? "Vendor approved and store is live" : "Vendor approved")
+      } else {
+        await kycApi.review(id, { action: confirm, comments: reason.trim() })
+        toast.success(confirm === "REJECT" ? "Application rejected" : "Sent back to the vendor for correction")
+      }
       refresh()
       onClose()
     } catch (e) {
@@ -71,16 +84,17 @@ export function KycQuickReview({ id, onClose, onOpenFull }: { id: string | null;
     } finally { setBusy(false) }
   }
 
-  const reject = async () => {
-    if (!id || !reason.trim()) return
-    setBusy(true)
-    try {
-      await kycApi.review(id, { action: "REJECT", comments: reason.trim() })
-      toast.success("Application rejected")
-      refresh()
-      onClose()
-    } catch (e) { toast.error(errMsg(e)) } finally { setBusy(false) }
-  }
+  const shops = data?.shops ?? []
+  const pin = pickPin({ lat: p?.latitude, lng: p?.longitude }, ...shops.map((s) => ({ lat: s.lat, lng: s.lng })))
+  const addressLine = joinAddress(p?.address_line1, p?.address_line2, p?.city, p?.state, p?.pincode)
+  const shopAddress = shops[0] ? joinAddress(shops[0].address_line1, shops[0].address_line2, shops[0].city, shops[0].state, shops[0].pincode) : ""
+  const fullAddress = addressLine || shopAddress
+  const confirmCopy = {
+    ACTIVATE: { title: "Approve and activate?", body: "Verifies the pending documents, approves the vendor and makes the store live right now.", cta: "Approve & activate", cls: "bg-emerald-600 text-white hover:bg-emerald-700" },
+    APPROVE: { title: "Approve only?", body: "Verifies the pending documents and approves the vendor. The store stays off until you activate it.", cta: "Approve", cls: "bg-emerald-600 text-white hover:bg-emerald-700" },
+    REQUEST_CORRECTION: { title: "Ask the vendor to correct?", body: "The vendor sees your note and can fix and resubmit.", cta: "Send back", cls: "bg-amber-600 text-white hover:bg-amber-700" },
+    REJECT: { title: "Reject this vendor?", body: "The application is rejected and the vendor sees your note.", cta: "Reject", cls: "bg-red-600 text-white hover:bg-red-700" },
+  } as const
 
   return (
     <Dialog open={Boolean(id)} onOpenChange={(o) => !o && !busy && onClose()}>
@@ -100,7 +114,24 @@ export function KycQuickReview({ id, onClose, onOpenFull }: { id: string | null;
           <div className="space-y-3 p-5"><Skeleton className="h-10" /><Skeleton className="h-64" /></div>
         ) : (
           <div className="flex min-h-0 flex-1 flex-col md:flex-row">
-            <div className="flex shrink-0 gap-2 overflow-auto border-b p-3 md:w-56 md:flex-col md:border-b-0 md:border-r">
+            <div className="flex shrink-0 gap-2 overflow-auto border-b p-3 md:w-72 md:flex-col md:border-b-0 md:border-r">
+              <div className="min-w-64 space-y-2 rounded-lg border bg-muted/30 p-3 text-sm md:min-w-0" data-testid="kyc-business-card">
+                <div className="flex items-start gap-2"><Store className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground" />
+                  <div className="min-w-0">
+                    {shops.length ? shops.map((s) => <p key={s.id} className="truncate font-semibold" data-testid="kyc-shop-name">{s.name}</p>) : <p className="font-semibold text-muted-foreground">No shop created yet</p>}
+                    {p?.legal_name && <p className="truncate text-xs text-muted-foreground">Legal name: {p.legal_name}</p>}
+                  </div></div>
+                <div className="flex items-start gap-2"><MapPin className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground" />
+                  <p className="text-xs" data-testid="kyc-address">{fullAddress || "No address provided"}</p></div>
+                {pin ? (
+                  <iframe title="Shop location" src={osmEmbedUrl(pin)} loading="lazy" className="h-40 w-full rounded-md border bg-white" data-testid="kyc-map" />
+                ) : (
+                  <p className="rounded-md border border-dashed bg-white p-2 text-xs text-amber-700" data-testid="kyc-no-pin">No location pinned</p>
+                )}
+                {(pin || fullAddress) && (
+                  <a href={googleMapsUrl(pin, fullAddress)} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-xs text-primary hover:underline"><ExternalLink className="h-3 w-3" />Open in Google Maps</a>
+                )}
+              </div>
               {docs.length === 0 && <p className="p-3 text-sm text-muted-foreground">No documents uploaded.</p>}
               {docs.map((d) => (
                 <button key={d.id} type="button" onClick={() => setActive(d.id)} data-testid="kyc-doc-tab"
@@ -121,7 +152,7 @@ export function KycQuickReview({ id, onClose, onOpenFull }: { id: string | null;
                 <iframe key={doc.id} src={doc.file_url} title={DOC_LABEL[doc.document_type] ?? "Document"} className="h-full w-full rounded-lg border bg-white" />
               ) : (
                 // eslint-disable-next-line @next/next/no-img-element
-                <img key={doc.id} src={doc.file_url} alt={DOC_LABEL[doc.document_type] ?? "Document"} className="max-h-full max-w-full rounded-lg border bg-white object-contain" />
+                <img key={doc.id} src={doc.file_url} alt={DOC_LABEL[doc.document_type] ?? "Document"} onClick={() => setZoom(doc.file_url)} title="Click to zoom" className="max-h-full max-w-full cursor-zoom-in rounded-lg border bg-white object-contain" />
               )}
             </div>
           </div>
@@ -161,30 +192,16 @@ export function KycQuickReview({ id, onClose, onOpenFull }: { id: string | null;
               </div>
             )}
             {reviewable ? (
-              rejecting ? (
-                <div className="space-y-2">
-                  <Textarea rows={2} autoFocus value={reason} onChange={(e) => setReason(e.target.value)} placeholder="Reason for rejecting — the vendor will see this" />
-                  <div className="flex justify-end gap-2">
-                    <Button variant="ghost" disabled={busy} onClick={() => setRejecting(false)}>Back</Button>
-                    <Button className="bg-red-600 text-white hover:bg-red-700" disabled={busy || !reason.trim()} onClick={reject} data-testid="kyc-confirm-reject">
-                      {busy ? <Loader2 className="mr-1.5 h-4 w-4 animate-spin" /> : <XCircle className="mr-1.5 h-4 w-4" />}Confirm reject
-                    </Button>
-                  </div>
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <span className="text-xs text-muted-foreground">Status: <VendorStatusBadge status={v!.status} /></span>
+                <div className="flex flex-wrap items-center gap-2">
+                  {blocked && <span className="max-w-xs text-xs text-amber-700">{blocked}</span>}
+                  <Button className="bg-red-600 text-white hover:bg-red-700" disabled={busy || !canReject} onClick={() => { setConfirm("REJECT"); setReason("") }} data-testid="kyc-reject"><XCircle className="mr-1.5 h-4 w-4" />Reject</Button>
+                  <Button className="bg-amber-600 text-white hover:bg-amber-700" disabled={busy || !canCorrect} onClick={() => { setConfirm("REQUEST_CORRECTION"); setReason("") }} data-testid="kyc-correction"><MessageSquareWarning className="mr-1.5 h-4 w-4" />Request correction</Button>
+                  <Button variant="outline" disabled={busy || !canApprove || Boolean(blocked)} onClick={() => { setConfirm("APPROVE"); setReason("") }} data-testid="kyc-approve"><CheckCircle2 className="mr-1.5 h-4 w-4" />Approve only</Button>
+                  <Button className="bg-emerald-600 text-white hover:bg-emerald-700" disabled={busy || !canActivate || Boolean(blocked)} onClick={() => { setConfirm("ACTIVATE"); setReason("") }} data-testid="kyc-approve-activate"><CheckCircle2 className="mr-1.5 h-4 w-4" />Approve &amp; activate</Button>
                 </div>
-              ) : (
-                <div className="flex flex-wrap items-center justify-between gap-3">
-                  <label className="flex items-center gap-2 text-sm text-muted-foreground">
-                    <input type="checkbox" className="h-4 w-4" checked={makeLive} onChange={(e) => setMakeLive(e.target.checked)} />Make the store live as well
-                  </label>
-                  <div className="flex items-center gap-2">
-                    {blocked && <span className="max-w-xs text-xs text-amber-700">{blocked}</span>}
-                    <Button className="bg-red-600 text-white hover:bg-red-700" disabled={busy} onClick={() => setRejecting(true)} data-testid="kyc-reject"><XCircle className="mr-1.5 h-4 w-4" />Reject vendor</Button>
-                    <Button className="bg-emerald-600 text-white hover:bg-emerald-700" disabled={busy || Boolean(blocked)} onClick={approve} data-testid="kyc-approve">
-                      {busy ? <Loader2 className="mr-1.5 h-4 w-4 animate-spin" /> : <CheckCircle2 className="mr-1.5 h-4 w-4" />}Approve vendor
-                    </Button>
-                  </div>
-                </div>
-              )
+              </div>
             ) : (
               <div className="flex items-center justify-between text-sm text-muted-foreground">
                 <span>This vendor is not waiting for review.</span>
@@ -196,6 +213,29 @@ export function KycQuickReview({ id, onClose, onOpenFull }: { id: string | null;
       </DialogContent>
 
       <DocumentEditDialog vendorId={id ?? ""} doc={editing ? doc ?? null : null} label={doc ? (DOC_LABEL[doc.document_type] ?? doc.document_type) : "document"} onClose={() => setEditing(false)} />
+
+      <Dialog open={confirm !== null} onOpenChange={(o) => !o && !busy && setConfirm(null)}>
+        <DialogContent className="sm:max-w-md" data-testid="kyc-confirm">
+          <DialogHeader><DialogTitle>{confirm ? confirmCopy[confirm].title : ""}</DialogTitle><DialogDescription>{confirm ? confirmCopy[confirm].body : ""}</DialogDescription></DialogHeader>
+          {confirm && (noteRequired || confirm === "ACTIVATE" || confirm === "APPROVE") && (
+            <Textarea rows={2} autoFocus value={reason} onChange={(e) => setReason(e.target.value)} placeholder={noteRequired ? "Note (required) — the vendor will see this" : "Note (optional)"} />
+          )}
+          <div className="flex justify-end gap-2">
+            <Button variant="ghost" disabled={busy} onClick={() => setConfirm(null)}>Cancel</Button>
+            <Button className={confirm ? confirmCopy[confirm].cls : ""} disabled={busy || (noteRequired && !reason.trim())} onClick={run} data-testid="kyc-confirm-go">
+              {busy && <Loader2 className="mr-1.5 h-4 w-4 animate-spin" />}{confirm ? confirmCopy[confirm].cta : ""}
+            </Button>
+          </div>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog open={Boolean(zoom)} onOpenChange={(o) => !o && setZoom(null)}>
+        <DialogContent className="flex max-h-[95vh] w-full items-center justify-center bg-black/90 p-2 sm:max-w-6xl">
+          <DialogTitle className="sr-only">Document photo</DialogTitle>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          {zoom && <img src={zoom} alt="Document" className="max-h-[90vh] max-w-full object-contain" />}
+        </DialogContent>
+      </Dialog>
 
       <Dialog open={docRejecting} onOpenChange={(o) => !o && setDocRejecting(false)}>
         <DialogContent className="sm:max-w-md">

@@ -23,7 +23,8 @@ import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import {
-  useAddWalletEntry, useVendorWalletOverview, useVendorWalletTxns, useVendorWallets, useWalletReasons,
+  useAddWalletEntry, useHoldWallet, useReleaseWalletHold, useVendorWalletOverview, useVendorWalletTxns, useVendorWallets,
+  useWalletHolds, useWalletReasons,
 } from "@/hooks/useMoney"
 import { useDebounce } from "@/hooks/useDebounce"
 import { formatDateTime } from "@/lib/utils"
@@ -45,6 +46,7 @@ export default function VendorWalletPage() {
   const debounced = useDebounce(search, 300)
   const wallets = useVendorWallets({ search: debounced, page, limit: 20 })
   const [open, setOpen] = useState<VendorWalletRow | null>(null)
+  const [holding, setHolding] = useState<VendorWalletRow | null>(null)
 
   const o = overview.data
   const rows = wallets.data?.data ?? []
@@ -61,10 +63,10 @@ export default function VendorWalletPage() {
         <QueryErrorBlock error={overview.error} onRetry={() => overview.refetch()} />
       ) : (
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-          <StatCard label="Total Vendor Balance" value={o ? inr(o.totalBalance) : "—"} icon={<Wallet className="h-4 w-4 text-brand-500" />} />
+          <StatCard label="Earnings Not Yet In Wallets" value={o ? inr(o.totalBalance) : "—"} icon={<Wallet className="h-4 w-4 text-brand-500" />} />
           <StatCard label="Total Credited" value={o ? inr(o.totalCredits) : "—"} icon={<ArrowUpRight className="h-4 w-4 text-green-500" />} />
           <StatCard label="Total Debited" value={o ? inr(o.totalDebits) : "—"} icon={<ArrowDownRight className="h-4 w-4 text-red-500" />} />
-          <StatCard label="Vendors on Payout Hold" value={o ? String(o.vendorsOnHold) : "—"} icon={<Lock className="h-4 w-4 text-amber-500" />} />
+          <StatCard label="Vendors With Money On Hold" value={o ? String(o.vendorsOnHold) : "—"} icon={<Lock className="h-4 w-4 text-amber-500" />} />
         </div>
       )}
 
@@ -89,12 +91,24 @@ export default function VendorWalletPage() {
                 </button>
               ),
             },
-            { id: "balance", header: "Balance", cell: (r) => <span className="text-sm font-semibold">{inr(r.balance)}</span> },
-            { id: "cr", header: "Credited", cell: (r) => <span className="text-sm text-green-600">{inr(r.total_credits)}</span> },
-            { id: "dr", header: "Debited", cell: (r) => <span className="text-sm text-red-600">{inr(r.total_debits)}</span> },
+            { id: "wallet", header: "Wallet (vendor sees)", cell: (r) => <span className="text-sm font-semibold">{inr(r.wallet_balance)}</span> },
             {
-              id: "hold", header: "Payouts",
-              cell: (r) => (r.on_hold ? <Badge variant="destructive">On hold</Badge> : <Badge variant="outline">Normal</Badge>),
+              id: "avail", header: "Held / withdrawable",
+              cell: (r) => (
+                <span className="text-xs">
+                  <span className={r.held_amount > 0 ? "text-red-600 font-medium" : "text-muted-foreground"}>{inr(r.held_amount)} held</span>
+                  {" · "}{inr(r.available)}
+                </span>
+              ),
+            },
+            { id: "balance", header: "Earnings not yet in wallet", cell: (r) => <span className="text-xs text-muted-foreground">{inr(r.balance)}</span> },
+            {
+              id: "hold", header: "Hold",
+              cell: (r) => (
+                <button type="button" title="Hold or release this vendor's money" onClick={() => setHolding(r)}>
+                  {r.on_hold ? <Badge variant="destructive" className="cursor-pointer">On hold</Badge> : <Badge variant="outline" className="cursor-pointer">Hold…</Badge>}
+                </button>
+              ),
             },
             {
               id: "last", header: "Last activity",
@@ -116,6 +130,7 @@ export default function VendorWalletPage() {
       )}
 
       <LedgerSheet vendor={open} onClose={() => setOpen(null)} />
+      <HoldDialog vendor={holding} onClose={() => setHolding(null)} />
     </div>
   )
 }
@@ -141,7 +156,7 @@ function LedgerSheet({ vendor, onClose }: { vendor: VendorWalletRow | null; onCl
         <div className="mt-4 space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border p-3">
             <div>
-              <div className="text-xs text-muted-foreground">Current balance</div>
+              <div className="text-xs text-muted-foreground">Earnings ledger balance (sales are credited to the vendor wallet after the return window)</div>
               <div className="text-2xl font-semibold" data-testid="wallet-balance">{inr(txns.data?.vendor.balance ?? vendor?.balance ?? 0)}</div>
             </div>
             <Button size="sm" onClick={() => setAdding(true)}><Plus className="h-4 w-4 mr-1" /> Add entry</Button>
@@ -284,6 +299,88 @@ function AddEntryDialog({ vendor, open, onOpenChange }: { vendor: VendorWalletRo
               )
             }>
             {add.isPending ? "Saving…" : `Record ${direction.toLowerCase()}`}
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  )
+}
+
+/** Quick hold: put a fixed amount (or the whole wallet) on hold with a reason, see active holds, release them. */
+function HoldDialog({ vendor, onClose }: { vendor: VendorWalletRow | null; onClose: () => void }) {
+  const holds = useWalletHolds(vendor?.vendor_id ?? null)
+  const hold = useHoldWallet()
+  const release = useReleaseWalletHold()
+  const [mode, setMode] = useState<"AMOUNT" | "ALL">("AMOUNT")
+  const [amount, setAmount] = useState("")
+  const [reason, setReason] = useState("")
+  const [confirming, setConfirming] = useState(false)
+
+  const s = holds.data?.summary
+  const active = (holds.data?.holds ?? []).filter((h) => h.status === "ACTIVE")
+  const free = s ? Math.max(0, s.balance - s.held) : (vendor?.available ?? 0)
+  const valid = reason.trim().length >= 3 && (mode === "ALL" || (Number(amount) > 0 && Number(amount) <= free))
+  const reset = () => { setAmount(""); setReason(""); setMode("AMOUNT"); setConfirming(false) }
+
+  return (
+    <Dialog open={!!vendor} onOpenChange={(o) => { if (!o) { reset(); onClose() } }}>
+      <DialogContent className="sm:max-w-md">
+        <DialogHeader><DialogTitle>Hold money · {vendor?.business_name}</DialogTitle></DialogHeader>
+        <div className="space-y-3 py-1 text-sm">
+          <div className="grid grid-cols-3 gap-2 rounded-lg border p-3 text-center">
+            <div><div className="text-xs text-muted-foreground">Wallet</div><div className="font-semibold">{inr(s?.balance ?? vendor?.wallet_balance ?? 0)}</div></div>
+            <div><div className="text-xs text-muted-foreground">On hold</div><div className="font-semibold text-red-600">{inr(s?.held ?? vendor?.held_amount ?? 0)}</div></div>
+            <div><div className="text-xs text-muted-foreground">Can withdraw</div><div className="font-semibold">{inr(s?.withdrawable ?? vendor?.available ?? 0)}</div></div>
+          </div>
+
+          {active.length > 0 && (
+            <div className="space-y-2">
+              <Label className="text-xs">Active holds</Label>
+              {active.map((h) => (
+                <div key={h.id} className="flex items-center justify-between gap-2 rounded-md border p-2">
+                  <div>
+                    <div className="text-sm font-medium">{h.amount == null ? "Whole wallet" : inr(h.amount)}</div>
+                    <div className="text-xs text-muted-foreground">{h.reason}</div>
+                  </div>
+                  <Button size="sm" variant="outline" disabled={release.isPending}
+                    onClick={() => vendor && release.mutate({ vendorId: vendor.vendor_id, holdId: h.id })}>Release</Button>
+                </div>
+              ))}
+            </div>
+          )}
+
+          <div className="grid grid-cols-2 gap-2">
+            <Button type="button" size="sm" variant={mode === "AMOUNT" ? "default" : "outline"} onClick={() => setMode("AMOUNT")}>Hold an amount</Button>
+            <Button type="button" size="sm" variant={mode === "ALL" ? "default" : "outline"} onClick={() => setMode("ALL")}>Hold whole wallet</Button>
+          </div>
+          {mode === "AMOUNT" && (
+            <div className="space-y-1">
+              <Label className="text-xs">Amount (₹) · up to {inr(free)}</Label>
+              <Input className="h-9" inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} />
+            </div>
+          )}
+          <div className="space-y-1">
+            <Label className="text-xs">Reason * <span className="text-muted-foreground">(saved permanently)</span></Label>
+            <Textarea rows={2} value={reason} onChange={(e) => setReason(e.target.value)} />
+          </div>
+          {confirming && (
+            <p className="rounded-md bg-red-50 p-2 text-xs text-red-700">
+              {mode === "ALL" ? "The vendor will not be able to withdraw anything" : `${inr(Number(amount))} will be locked`} until you release it. Confirm?
+            </p>
+          )}
+        </div>
+        <DialogFooter>
+          <Button variant="outline" onClick={() => { reset(); onClose() }}>Close</Button>
+          <Button variant="destructive" disabled={!valid || hold.isPending}
+            onClick={() => {
+              if (!confirming) { setConfirming(true); return }
+              if (!vendor) return
+              hold.mutate(
+                { vendorId: vendor.vendor_id, amount: mode === "ALL" ? null : Number(amount), reason: reason.trim() },
+                { onSuccess: () => reset() },
+              )
+            }}>
+            {hold.isPending ? "Holding…" : confirming ? "Yes, hold it" : "Hold"}
           </Button>
         </DialogFooter>
       </DialogContent>
