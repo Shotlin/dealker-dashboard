@@ -193,6 +193,7 @@ export const NAV_SECTIONS: NavSection[] = [
       { label: "Stores", href: "/storefront-stores", icon: Smartphone },
       { label: "Theme Tabs", href: "/theme-tabs", icon: Tags },
       { label: "Banners", href: "/banners", icon: Image },
+      { label: "Promo Pages", href: "/promo-pages", icon: Sparkles },
     ],
   },
   {
@@ -257,6 +258,7 @@ export const ROUTE_LABELS: Record<string, string> = {
   "price-control": "Price & Stock Control",
   "product-sections": "Product Sections",
   merchandising: "Deals & Merchandising",
+  "promo-pages": "Promo Pages",
   invoices: "Invoices",
   commission: "Commission & Charges",
   wallet: "Customer Wallet",

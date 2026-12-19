@@ -1,5 +1,6 @@
 "use client"
 
+import Link from "next/link"
 import { useState } from "react"
 import { CalendarClock, Loader2, Redo2, RotateCcw, Save, Send, Undo2 } from "lucide-react"
 import {
@@ -110,6 +111,10 @@ export default function BuilderToolbar({
         </div>
 
         <div className="flex flex-wrap items-center gap-2 lg:justify-end">
+          <Button asChild type="button" variant="outline" className="w-full sm:w-auto">
+            <Link href="/promo-pages">Promo pages</Link>
+          </Button>
+
           {(onUndo || onRedo) ? (
             <div className="flex items-center gap-1 rounded-xl border border-slate-200 bg-white px-1 py-1 shadow-sm">
               <Button

@@ -41,8 +41,9 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
 import { useCategories, useBundles } from "@/hooks/useCategories"
 import { useDebounce } from "@/hooks/useDebounce"
 import { getProducts, getProductDetail } from "@/services/products.service"
+import { listPromoPages } from "@/services/promo-pages.service"
 
-export type LinkTargetType = "none" | "product" | "category" | "url"
+export type LinkTargetType = "none" | "product" | "category" | "promo" | "url"
 
 const RESULTS_PAGE_SIZE = 10
 
@@ -57,6 +58,8 @@ function pathToTypeAndId(path: string): { type: LinkTargetType; id: string } {
   if (productMatch) return { type: "product", id: productMatch[1] }
   const categoryMatch = path.match(/^\/categories\/([^/]+)\/products$/)
   if (categoryMatch) return { type: "category", id: categoryMatch[1] }
+  const promoMatch = path.match(/^\/promo\/([a-z0-9-]+)$/)
+  if (promoMatch) return { type: "promo", id: promoMatch[1] }
   return { type: "url", id: path }
 }
 
@@ -64,6 +67,7 @@ function typeAndIdToPath(type: LinkTargetType, id: string): string {
   if (!id) return ""
   if (type === "product") return `/product/${id}`
   if (type === "category") return `/categories/${id}/products`
+  if (type === "promo") return `/promo/${id}`
   return id
 }
 
@@ -287,6 +291,25 @@ function ResultRow({
   )
 }
 
+/** Pages built in Storefront → Promo Pages; the link is `/promo/<address>`. */
+function PromoPageSelect({ value, onSelect }: { value: string; onSelect: (slug: string) => void }) {
+  const { data: pages } = useQuery({ queryKey: ["promo-pages"], queryFn: listPromoPages, staleTime: 30_000 })
+  return (
+    <Select value={value} onValueChange={onSelect}>
+      <SelectTrigger className="h-9">
+        <SelectValue placeholder="Choose a promo page…" />
+      </SelectTrigger>
+      <SelectContent>
+        {(pages ?? []).map((p) => (
+          <SelectItem key={p.id} value={p.slug}>
+            {p.title}{p.isLive ? "" : " (not live)"}
+          </SelectItem>
+        ))}
+      </SelectContent>
+    </Select>
+  )
+}
+
 // ─────────────────────────────────────────────────────────────────────────
 // LinkValuePicker — raw-id mode, for Seasonal Mosaic's TileActionEditor
 // (which already has its own type selector).
@@ -381,6 +404,7 @@ export function LinkPicker({
           <SelectItem value="none">No link</SelectItem>
           <SelectItem value="product">Open product</SelectItem>
           <SelectItem value="category">Open category</SelectItem>
+          <SelectItem value="promo">Open promo page</SelectItem>
           <SelectItem value="url">Open URL</SelectItem>
         </SelectContent>
       </Select>
@@ -390,6 +414,16 @@ export function LinkPicker({
           value={effectiveId}
           onChange={(e) => onChange(e.target.value)}
           placeholder="https://example.com"
+        />
+      )}
+
+      {effectiveType === "promo" && (
+        <PromoPageSelect
+          value={effectiveId}
+          onSelect={(slug) => {
+            onChange(typeAndIdToPath("promo", slug))
+            setPendingType(null)
+          }}
         />
       )}
 

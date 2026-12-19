@@ -451,6 +451,10 @@ function ThemeListContent() {
             <LayoutGrid className="mr-2 h-4 w-4" />
             Section builder
           </Button>
+          <Button variant="outline" onClick={() => router.push("/promo-pages")}>
+            <LayoutGrid className="mr-2 h-4 w-4" />
+            Promo page builder
+          </Button>
           <Button onClick={() => router.push("/themes/new")}>
             <Plus className="mr-1 h-4 w-4" />
             New theme
