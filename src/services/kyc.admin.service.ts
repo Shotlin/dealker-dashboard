@@ -16,6 +16,9 @@ export const kycApi = {
     api.post<{ data: KycDetail }>(`/admin/vendor-kyc/${id}/active`, { active, ...(comments ? { comments } : {}) }).then((r) => r.data.data),
   setShopActive: (id: string, shopId: string, active: boolean) =>
     api.post<{ data: KycDetail }>(`/admin/vendor-kyc/${id}/shops/${shopId}/active`, { active }).then((r) => r.data.data),
+  /** Admin changes store name / legal name / GSTIN / PAN directly (no vendor approval; old + new are logged). */
+  editDetails: (id: string, body: { name?: string; legal_name?: string; gstin?: string; pan_number?: string }) =>
+    api.patch<{ data: KycDetail }>(`/admin/vendor-kyc/${id}/details`, body).then((r) => r.data.data),
   /** Fix the document number. */
   editDoc: (id: string, docId: string, document_number: string) =>
     api.patch<{ data: KycDetail }>(`/admin/vendor-kyc/${id}/documents/${docId}`, { document_number }).then((r) => r.data.data),

@@ -34,6 +34,11 @@ export function useKycActions(id: string) {
       onSuccess: (_d, v) => { refresh(); toast.success(v.active ? "Shop is on" : "Shop is off") },
       onError: (e) => toast.error(errMsg(e)),
     }),
+    editDetails: useMutation({
+      mutationFn: (b: { name?: string; legal_name?: string; gstin?: string; pan_number?: string }) => kycApi.editDetails(id, b),
+      onSuccess: () => { refresh(); qc.invalidateQueries({ queryKey: ["vendor-name-changes"] }); toast.success("Saved") },
+      onError: (e) => toast.error(errMsg(e)),
+    }),
     editDoc: useMutation({
       mutationFn: async (b: { docId: string; number?: string; file?: File }) => {
         if (b.number !== undefined) await kycApi.editDoc(id, b.docId, b.number)

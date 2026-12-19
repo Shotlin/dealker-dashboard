@@ -10,6 +10,8 @@ import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sh
 import { Skeleton } from "@/components/ui/skeleton"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { Textarea } from "@/components/ui/textarea"
+import { Input } from "@/components/ui/input"
+import { Label } from "@/components/ui/label"
 import { useKycActions, useKycDetail } from "@/hooks/useKyc"
 import { cn, formatINR } from "@/lib/utils"
 import { Switch } from "@/components/ui/switch"
@@ -52,18 +54,21 @@ const ACTIONS: Record<KycAction, { label: string; variant: "default" | "outline"
 function Info({ icon: Icon, children }: { icon: React.ElementType; children: React.ReactNode }) {
   return <p className="flex items-start gap-2 text-sm"><Icon className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground" /><span>{children}</span></p>
 }
-function Field({ label, value }: { label: string; value?: string | null }) {
+function Field({ label, value, onEdit }: { label: string; value?: string | null; onEdit?: () => void }) {
   return (
     <div>
       <p className="text-xs text-muted-foreground">{label}</p>
-      <p className="text-sm font-medium">{value || <span className="font-normal text-muted-foreground">Not provided</span>}</p>
+      <p className="flex items-center gap-1 text-sm font-medium">
+        {value || <span className="font-normal text-muted-foreground">Not provided</span>}
+        {onEdit && <Button type="button" variant="ghost" size="icon" className="h-6 w-6" aria-label={`Edit ${label}`} onClick={onEdit}><Pencil className="h-3 w-3" /></Button>}
+      </p>
     </div>
   )
 }
 
 export function KycSheet({ id, onClose }: { id: string | null; onClose: () => void }) {
   const { data, isLoading } = useKycDetail(id)
-  const { review, reviewDoc, shopActive } = useKycActions(id ?? "")
+  const { review, reviewDoc, shopActive, editDetails } = useKycActions(id ?? "")
   const [editDoc, setEditDoc] = useState<KycDocument | null>(null)
   const [pending, setPending] = useState<KycAction | null>(null)
   const [note, setNote] = useState("")
@@ -71,6 +76,9 @@ export function KycSheet({ id, onClose }: { id: string | null; onClose: () => vo
   const [rejectDoc, setRejectDoc] = useState<KycDocument | null>(null)
   const [docReason, setDocReason] = useState("")
   const [tab, setTab] = useState("documents")
+  const [edit, setEdit] = useState<{ key: "name" | "legal_name" | "gstin" | "pan_number"; label: string; value: string } | null>(null)
+  const [editValue, setEditValue] = useState("")
+  const startEdit = (key: "name" | "legal_name" | "gstin" | "pan_number", label: string, value?: string | null) => { setEdit({ key, label, value: value ?? "" }); setEditValue(value ?? "") }
 
   useEffect(() => { setPending(null); setNote(""); setOverride(false); setTab("documents") }, [id])
 
@@ -95,7 +103,7 @@ export function KycSheet({ id, onClose }: { id: string | null; onClose: () => vo
         <SheetContent className="flex w-full flex-col gap-0 p-0 sm:max-w-2xl">
           <SheetHeader className="space-y-2 border-b px-5 py-4 text-left">
             <div className="flex items-start justify-between gap-3 pr-8">
-              <SheetTitle className="flex flex-wrap items-center gap-2 text-lg">{v?.name ?? "Vendor"}{v && <VendorStatusBadge status={v.status} />}</SheetTitle>
+              <SheetTitle className="flex flex-wrap items-center gap-2 text-lg">{v?.name ?? "Vendor"}{v && <VendorStatusBadge status={v.status} />}{v && <Button type="button" variant="ghost" size="icon" className="h-7 w-7" aria-label="Edit store name" data-testid="edit-name" onClick={() => startEdit("name", "Store name", v.name)}><Pencil className="h-3.5 w-3.5" /></Button>}</SheetTitle>
               {v && <VendorActiveSwitch vendorId={v.id} status={v.status} isActive={v.is_active} />}
             </div>
             {v && p?.legal_name && <p className="text-sm text-muted-foreground">{p.legal_name}</p>}
@@ -156,10 +164,10 @@ export function KycSheet({ id, onClose }: { id: string | null; onClose: () => vo
 
                     <TabsContent value="business" className="mt-4 space-y-5">
                       <div className="grid gap-4 sm:grid-cols-2">
-                        <Field label="Legal name" value={p?.legal_name} />
+                        <Field label="Legal name" value={p?.legal_name} onEdit={() => startEdit("legal_name", "Legal name", p?.legal_name)} />
                         <Field label="Verifies with" value={p?.business_proof_type === "MSME" ? "MSME (Udyam)" : p?.business_proof_type === "GST" || p?.gstin ? "GST" : null} />
-                        {p?.business_proof_type === "MSME" ? <Field label="Udyam number" value={p?.udyam_number} /> : <Field label="GSTIN" value={p?.gstin} />}
-                        <Field label="PAN" value={p?.pan_number} />
+                        {p?.business_proof_type === "MSME" ? <Field label="Udyam number" value={p?.udyam_number} /> : <Field label="GSTIN" value={p?.gstin} onEdit={() => startEdit("gstin", "GSTIN", p?.gstin)} />}
+                        <Field label="PAN" value={p?.pan_number} onEdit={() => startEdit("pan_number", "PAN", p?.pan_number)} />
                         {p?.trade_license_number ? <Field label="Trade licence" value={p.trade_license_number} /> : null}
                       </div>
                       <div className="space-y-2 rounded-xl border p-3">
@@ -257,6 +265,31 @@ export function KycSheet({ id, onClose }: { id: string | null; onClose: () => vo
         </DialogContent>
       </Dialog>
       <DocumentEditDialog vendorId={v?.id ?? ""} doc={editDoc} label={editDoc ? (DOC_LABEL[editDoc.document_type] ?? editDoc.document_type) : "document"} onClose={() => setEditDoc(null)} />
+      <Dialog open={edit !== null} onOpenChange={(o) => { if (!o && !editDetails.isPending) setEdit(null) }}>
+        <DialogContent className="max-w-md">
+          {edit && (
+            <>
+              <DialogHeader>
+                <DialogTitle>Edit {edit.label}</DialogTitle>
+                <DialogDescription>Saved straight away — the vendor does not need to approve. The old and new value are recorded.</DialogDescription>
+              </DialogHeader>
+              <div className="space-y-1.5">
+                <Label htmlFor="admin-edit-value">{edit.label}</Label>
+                <Input id="admin-edit-value" autoFocus value={editValue} className={edit.key === "gstin" || edit.key === "pan_number" ? "font-mono uppercase" : ""}
+                  onChange={(e) => setEditValue(edit.key === "gstin" || edit.key === "pan_number" ? e.target.value.toUpperCase() : e.target.value)} />
+                {edit.value && <p className="text-xs text-muted-foreground">Now: {edit.value}</p>}
+              </div>
+              <DialogFooter>
+                <Button variant="outline" disabled={editDetails.isPending} onClick={() => setEdit(null)}>Cancel</Button>
+                <Button disabled={editDetails.isPending || editValue.trim() === edit.value.trim() || (edit.key !== "legal_name" && edit.key !== "gstin" && edit.key !== "pan_number" && editValue.trim().length < 2)}
+                  onClick={() => editDetails.mutate({ [edit.key]: editValue.trim() }, { onSuccess: () => setEdit(null) })}>
+                  {editDetails.isPending ? "Saving…" : "Save"}
+                </Button>
+              </DialogFooter>
+            </>
+          )}
+        </DialogContent>
+      </Dialog>
     </>
   )
 }
