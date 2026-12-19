@@ -49,6 +49,7 @@ import {
   ShoppingCart,
   Flame,
   type LucideIcon,
+  FilePen,
 } from "lucide-react"
 
 export type NavBadgeKey = "pendingOrders" | "pendingListings" | "supportUnread" | "alerts"
@@ -129,6 +130,7 @@ export const NAV_SECTIONS: NavSection[] = [
     section: "Vendors",
     items: [
       { label: "Vendors & KYC", href: "/vendors", icon: Store },
+      { label: "Name Changes", href: "/vendors/name-changes", icon: FilePen },
       { label: "Subscriptions", href: "/subscriptions", icon: Crown },
       { label: "B2B Marketplace", href: "/vendors-marketplace", icon: Boxes },
       { label: "Demand / Bulk Requirements", href: "/vendors-marketplace", icon: PackageSearch },
@@ -212,6 +214,7 @@ export const NAV_SECTIONS: NavSection[] = [
           { label: "Payments", href: "/settings/payments", icon: CreditCard },
           { label: "Wallet", href: "/settings/wallet", icon: Wallet },
           { label: "Returns Policy", href: "/settings/returns", icon: Undo2 },
+          { label: "Request Radius", href: "/settings/request-radius", icon: MapPinned },
           { label: "Ola Maps", href: "/settings/ola-maps", icon: MapPinned },
           { label: "SMS OTP", href: "/settings/sms-otp", icon: MessageSquareText },
           { label: "Order Alerts", href: "/settings/order-notifications", icon: BellRing },
@@ -225,6 +228,8 @@ export const NAV_SECTIONS: NavSection[] = [
 
 /** Human labels for breadcrumb segments that don't title-case cleanly. */
 export const ROUTE_LABELS: Record<string, string> = {
+  "name-changes": "Name Changes",
+  "request-radius": "Request Radius",
   auctions: "Auctions",
   repairs: "Repairs",
   "sell-requests": "Sell Requests",

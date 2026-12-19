@@ -13,6 +13,8 @@ import { KycSheet, VendorStatusBadge } from "@/components/vendors/KycSheet"
 import { KycQuickReview } from "@/components/vendors/KycQuickReview"
 import { useDebounce } from "@/hooks/useDebounce"
 import { useKycList, useKycSummary } from "@/hooks/useKyc"
+import { useQuery } from "@tanstack/react-query"
+import { listNameChanges } from "@/services/vendor-name-changes.service"
 import { cn } from "@/lib/utils"
 
 const GROUPS: { key: string; label: string; params: Record<string, string>; count: (b: Record<string, number>) => number }[] = [
@@ -38,6 +40,8 @@ export default function VendorsPage() {
   const rows = list.data?.data ?? []
   const total = list.data?.pagination.total ?? 0
   const by = summary.data?.byStatus ?? {}
+  const nameChanges = useQuery({ queryKey: ["vendor-name-changes", "PENDING", "", 1], queryFn: () => listNameChanges({ status: "PENDING", page: 1, limit: 20 }), refetchInterval: 60_000 })
+  const waitingNames = nameChanges.data?.counts.PENDING ?? 0
 
   return (
     <div className="mx-auto w-full max-w-[1500px] space-y-5">
@@ -45,6 +49,13 @@ export default function VendorsPage() {
         <h1 className="text-2xl font-semibold tracking-tight">Vendors & KYC</h1>
         <p className="text-sm text-muted-foreground">Review every vendor’s documents, approve or send back applications, and control who can sell on Dealkr.</p>
       </div>
+
+      {waitingNames > 0 && (
+        <Link href="/vendors/name-changes" className="flex items-center justify-between gap-3 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm hover:bg-amber-100" data-testid="name-change-banner">
+          <span><span className="font-semibold">{waitingNames} store name change{waitingNames === 1 ? "" : "s"}</span> waiting for your review — check the documents and approve or reject.</span>
+          <span className="font-medium text-amber-800">Review →</span>
+        </Link>
+      )}
 
       <Card className="shadow-none">
         <div className="space-y-3 border-b p-3">

@@ -14,6 +14,7 @@ import { PageHeader } from "@/components/shared/PageHeader"
 import { DataList } from "@/components/shared/data-list"
 import { DealFees } from "@/components/money/DealFees"
 import { ProductCommissionDefault } from "@/components/money/ProductCommissionDefault"
+import { ConfirmRateChange, inrText, pctText } from "@/components/money/ConfirmRateChange"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { QueryErrorBlock } from "@/components/shared/query-error-block"
 import { LoadingSkeleton } from "@/components/shared/LoadingSkeleton"
@@ -82,6 +83,8 @@ export default function CommissionPage() {
   const categories = categoriesQuery.data ?? []
 
   const [form, setForm] = useState<Form | null>(null)
+  const [original, setOriginal] = useState<CommissionRule | null>(null)
+  const [confirming, setConfirming] = useState(false)
   const [productSearch, setProductSearch] = useState("")
   const debouncedProduct = useDebounce(productSearch, 300)
   const productsQuery = useQuery({
@@ -115,7 +118,8 @@ export default function CommissionPage() {
     return target || pcts || !(num(form.platformChargeFlat) >= 0)
   }, [form])
 
-  const openEdit = (r: CommissionRule) =>
+  const openEdit = (r: CommissionRule) => {
+    setOriginal(r)
     setForm({
       id: r.id, scope: r.scope, channel: r.channel,
       vendorId: r.vendor_id ?? "", categoryId: r.category_id ?? "", productId: r.product_id ?? "",
@@ -124,6 +128,7 @@ export default function CommissionPage() {
       platformChargePct: String(r.platform_charge_pct), taxPct: String(r.tax_pct),
       notes: r.notes ?? "", isActive: r.is_active,
     })
+  }
 
   const submit = () => {
     if (!form) return
@@ -142,7 +147,7 @@ export default function CommissionPage() {
         notes: form.notes || undefined,
         isActive: form.isActive,
       },
-      { onSuccess: () => setForm(null) },
+      { onSuccess: () => { setForm(null); setConfirming(false) } },
     )
   }
 
@@ -166,7 +171,7 @@ export default function CommissionPage() {
         <TabsContent value="orders" className="space-y-6 pt-4">
       <ProductCommissionDefault />
       <div className="flex justify-end">
-        <Button size="sm" onClick={() => setForm({ ...EMPTY })}>
+        <Button size="sm" onClick={() => { setOriginal(null); setForm({ ...EMPTY }) }}>
           <Plus className="h-4 w-4 mr-1" /> New rule
         </Button>
       </div>
@@ -407,12 +412,29 @@ export default function CommissionPage() {
           )}
           <DialogFooter>
             <Button variant="outline" onClick={() => setForm(null)}>Cancel</Button>
-            <Button disabled={formInvalid || save.isPending} onClick={submit}>
+            <Button disabled={formInvalid || save.isPending} onClick={() => setConfirming(true)}>
               {save.isPending ? "Saving…" : "Save rule"}
             </Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
+      {form && (
+        <ConfirmRateChange
+          open={confirming}
+          title={form.id ? "Change this commission rule?" : "Add this commission rule?"}
+          rows={[
+            { label: "Commission", before: form.id && original ? pctText(original.commission_pct) : "—", after: pctText(form.commissionPct) },
+            { label: "Platform charge %", before: form.id && original ? pctText(original.platform_charge_pct) : "—", after: pctText(form.platformChargePct) },
+            { label: "Platform charge ₹ / order", before: form.id && original ? inrText(original.platform_charge_flat) : "—", after: inrText(form.platformChargeFlat) },
+            { label: "Tax on fees", before: form.id && original ? pctText(original.tax_pct) : "—", after: pctText(form.taxPct) },
+            { label: "Channel", before: form.id && original ? original.channel : "—", after: form.channel },
+            { label: "Status", before: form.id && original ? (original.is_active ? "On" : "Off") : "—", after: form.isActive ? "On" : "Off" },
+          ]}
+          pending={save.isPending}
+          onCancel={() => setConfirming(false)}
+          onConfirm={submit}
+        />
+      )}
     </div>
   )
 }

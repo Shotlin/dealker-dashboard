@@ -15,6 +15,7 @@ import { cn, formatINR } from "@/lib/utils"
 import { Switch } from "@/components/ui/switch"
 import { DocumentEditDialog } from "./DocumentEditDialog"
 import { VendorActiveSwitch } from "./VendorActiveSwitch"
+import { VendorNameChanges } from "./NameChangeCard"
 import type { KycAction, KycDocument, VendorStatus } from "@/types/kyc.types"
 
 export const STATUS_META: Record<VendorStatus, { label: string; cls: string }> = {
@@ -115,6 +116,8 @@ export function KycSheet({ id, onClose }: { id: string | null; onClose: () => vo
                       </div>
                     </div>
                   )}
+
+                  <VendorNameChanges vendorId={v.id} />
 
                   <Tabs value={tab} onValueChange={setTab}>
                     <TabsList className="grid w-full grid-cols-4">

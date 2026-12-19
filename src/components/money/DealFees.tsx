@@ -2,6 +2,7 @@
 
 /** Lead fee + commission per vendor deal type, and what each vendor has paid or owes. */
 
+import { ConfirmRateChange } from "@/components/money/ConfirmRateChange"
 import { useState } from "react"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { toast } from "sonner"
@@ -57,13 +58,25 @@ function SectionCard({ setting }: { setting: DealFeeSetting }) {
     onError: (e) => toast.error(message(e, "Could not save")),
   })
 
+  const [confirming, setConfirming] = useState(false)
+  const upToText = (u: string) => (u.trim() === "" ? "any price" : `≤ ₹${u}`)
+  const leadText = (rows: LeadRow[]) => rows.map((r) => `${upToText(r.upTo)}: ₹${r.fee}`).join(", ") || "none"
+  const commText = (rows: CommRow[]) => rows.map((r) => `${upToText(r.upTo)}: ${r.type === "FLAT" ? `₹${r.value}` : `${r.value}%`}`).join(", ") || "none"
+  const before = {
+    lead: leadText(toLead(setting)), comm: commText(toComm(setting)),
+    grace: `${setting.graceDays} days`, cap: setting.leadCap == null ? "no limit" : `₹${setting.leadCap}`,
+  }
+  const after = {
+    lead: leadText(lead), comm: commText(comm),
+    grace: `${grace} days`, cap: cap.trim() === "" ? "no limit" : `₹${cap}`,
+  }
   const saveRates = () => {
     const upTo = (v: string) => (v.trim() === "" ? null : Number(v))
     save.mutate({
       ...(auction ? {} : { leadSlabs: lead.map((r) => ({ upTo: upTo(r.upTo), fee: Number(r.fee) })), graceDays: Number(grace) }),
       ...(setting.section === "BULK_REPAIR" ? { leadCap: cap.trim() === "" ? null : Number(cap) } : {}),
       commissionSlabs: comm.map((r) => ({ upTo: upTo(r.upTo), type: r.type, value: Number(r.value) })),
-    })
+    }, { onSuccess: () => setConfirming(false) })
   }
 
   const toggle = (enabled: boolean) => {
@@ -143,9 +156,23 @@ function SectionCard({ setting }: { setting: DealFeeSetting }) {
             </div>
           )}
         </div>
-        <Button size="sm" disabled={save.isPending} onClick={saveRates}>Save rates</Button>
+        <Button size="sm" disabled={save.isPending} onClick={() => setConfirming(true)}>Save rates</Button>
       </div>
       <p className="text-xs text-muted-foreground">New rates apply to deals accepted from now on. Deals already accepted keep their old rates.</p>
+      <ConfirmRateChange
+        open={confirming}
+        title={`Change ${setting.label} rates?`}
+        rows={[
+          ...(auction ? [] : [{ label: "Lead fee", before: before.lead, after: after.lead }]),
+          { label: "Commission", before: before.comm, after: after.comm },
+          ...(auction ? [] : [{ label: "Days to pay", before: before.grace, after: after.grace }]),
+          ...(setting.section === "BULK_REPAIR" ? [{ label: "Most lead fee per lot", before: before.cap, after: after.cap }] : []),
+        ]}
+        note="Applies to deals accepted from now on. Deals already accepted keep their old rates."
+        pending={save.isPending}
+        onCancel={() => setConfirming(false)}
+        onConfirm={saveRates}
+      />
     </section>
   )
 }
