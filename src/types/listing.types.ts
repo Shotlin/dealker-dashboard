@@ -57,6 +57,8 @@ export interface ListingDetail {
   serial_number: string | null
   imei: string | null
   has_invoice: boolean
+  /** Signed link to the listing-level purchase invoice (NEW devices). */
+  invoice_url?: string | null
   qc_status: QcStatus
   qc_score: number | null
   selling_price: number

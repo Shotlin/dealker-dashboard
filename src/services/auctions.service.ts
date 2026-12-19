@@ -6,6 +6,7 @@
 
 import api from "@/lib/api"
 import type { ApiResponse } from "@/types/api.types"
+import type { DeviceQcRow } from "@/types/device-qc.types"
 
 const BASE = "/manage/auctions"
 const clean = (p: Record<string, unknown>) =>
@@ -15,9 +16,17 @@ export type AuctionStatus =
   | "DRAFT" | "PENDING_APPROVAL" | "REJECTED" | "SCHEDULED" | "LIVE" | "PAUSED"
   | "AWAITING_PAYMENT" | "SOLD" | "UNSOLD" | "CANCELLED" | "DEFAULTED"
 
+/** BOTH = one auction open to customers and verified vendors (always one unit). */
+export type AuctionAudience = "B2C" | "B2B" | "BOTH"
+
 export interface AuctionQcReport { checklist?: Record<string, string>; checks?: Record<string, boolean>; photos?: string[]; notes?: string }
 
 export interface Auction {
+  /** Devices held by this auction (full IMEI + invoice_url for admin/owner). */
+  devices?: DeviceQcRow[] | null
+  has_invoice?: boolean
+  /** Signed link to the listing-level purchase invoice (NEW devices; admin/owner only). */
+  invoice_url?: string | null
   video_url?: string | null
   qc_report?: AuctionQcReport | null
   view_count?: number
@@ -32,7 +41,7 @@ export interface Auction {
   description?: string | null
   image_url?: string | null
   status: AuctionStatus
-  audience: "B2C" | "B2B"
+  audience: AuctionAudience
   quantity: number
   eligible_vendor_ids?: string[] | null
   start_price: number
@@ -186,7 +195,7 @@ export interface AuctionRisk {
 
 export interface CreateAuctionInput {
   productId: string
-  audience?: "B2C" | "B2B"
+  audience?: AuctionAudience
   quantity?: number
   eligibleVendorIds?: string[]
   title?: string
@@ -201,6 +210,8 @@ export interface CreateAuctionInput {
   durationHours?: number
   loserFeeRefundPct?: number
   feeVendorSharePct?: number
+  invoiceId?: string
+  devices?: Array<{ unitNo: number | string; imei?: string; invoiceId?: string; batteryHealth?: number; notes?: string; checklist?: { answers: Record<string, string> } }>
   saveAsDraft?: boolean
 }
 
@@ -210,7 +221,7 @@ export interface AuctionOrderRow {
   id: string
   auction_number: string
   title: string
-  audience: "B2C" | "B2B"
+  audience: AuctionAudience
   quantity: number
   unit_price: number | null
   winning_bid: number

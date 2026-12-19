@@ -70,7 +70,7 @@ export default function NewAuctionPage() {
   const [refundPct, setRefundPct] = useState("")
   const [sharePct, setSharePct] = useState("")
   const [showAdv, setShowAdv] = useState(false)
-  const [audience, setAudience] = useState<"B2C" | "B2B">("B2C")
+  const [audience, setAudience] = useState<"B2C" | "B2B" | "BOTH">("B2C")
   const [quantity, setQuantity] = useState("1")
   const [invited, setInvited] = useState<string[]>([])
   const vendorOptions = useListingVendors().data ?? []
@@ -184,8 +184,8 @@ export default function NewAuctionPage() {
           {/* audience */}
           <section className="rounded-xl border bg-card p-4" aria-labelledby="s-aud">
             <h2 id="s-aud" className="mb-3 text-sm font-semibold">Who can bid?</h2>
-            <div className="grid gap-3 sm:grid-cols-2">
-              {([["B2C", "Customers (B2C)", "One unit, retail buyers"], ["B2B", "Vendors (B2B)", "A lot of units, verified vendors only"]] as const).map(([k, t, h]) => (
+            <div className="grid gap-3 sm:grid-cols-3">
+              {([["B2C", "Customers (B2C)", "One unit, retail buyers"], ["B2B", "Vendors (B2B)", "A lot of units, verified vendors only"], ["BOTH", "Both (B2B + B2C)", "One unit, open to customers and verified vendors"]] as const).map(([k, t, h]) => (
                 <button key={k} type="button" onClick={() => setAudience(k)}
                   className={cn("rounded-lg border p-3 text-left", audience === k ? "border-primary bg-primary/5" : "hover:bg-muted")}>
                   <span className="block text-sm font-medium">{t}</span><span className="text-xs text-muted-foreground">{h}</span>

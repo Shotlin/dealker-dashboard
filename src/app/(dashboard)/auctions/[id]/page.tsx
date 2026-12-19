@@ -21,6 +21,7 @@ import {
   AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger,
 } from "@/components/ui/alert-dialog"
 import { AuctionStatusBadge, Countdown, dt } from "@/components/auctions/auction-ui"
+import { DeviceQcTable } from "@/components/qc/DeviceQcTable"
 import { PriceChart } from "@/components/auctions/PriceChart"
 import { useAuctionAction, useAuctionDetail, useAuctionLive, useBidderBlock } from "@/hooks/useAuctions"
 import { usePermissions } from "@/hooks/usePermissions"
@@ -81,6 +82,7 @@ export default function AuctionControlRoom() {
       <PageHeader title={a.title} subtitle={`${a.auction_number} · ${a.owner_type === "ADMIN" ? "Dealkr listing" : a.seller_name ?? "Vendor"} · created ${dt(a.created_at)}`}>
         <div className="flex flex-wrap items-center gap-2">
           <AuctionStatusBadge status={status} />
+          <span className="rounded-full border px-2 py-0.5 text-xs font-medium">{a.audience === "BOTH" ? "B2B + B2C" : a.audience}</span>
           {["LIVE", "PAUSED"].includes(status) && (
             <span className={cn("inline-flex items-center gap-1 text-xs", connected ? "text-green-600" : "text-muted-foreground")}>
               <CircleDot className="h-3 w-3" /> {connected ? "Live feed" : "Polling"}
@@ -192,6 +194,16 @@ export default function AuctionControlRoom() {
               ) : <p className="text-sm text-muted-foreground">No QC report added.</p>}
             </div>
           </div>
+        </section>
+      )}
+
+      {((a.devices?.length ?? 0) > 0 || a.invoice_url) && (
+        <section className="rounded-xl border bg-card p-5" aria-label="Devices and invoice">
+          <div className="mb-2 flex flex-wrap items-center gap-3">
+            <h2 className="text-sm font-semibold">Devices, IMEI &amp; purchase invoice</h2>
+            {a.invoice_url && <a href={a.invoice_url} target="_blank" rel="noreferrer" className="text-xs font-medium text-primary hover:underline">Open purchase invoice ↗</a>}
+          </div>
+          {(a.devices?.length ?? 0) > 0 && <DeviceQcTable devices={a.devices ?? []} />}
         </section>
       )}
 

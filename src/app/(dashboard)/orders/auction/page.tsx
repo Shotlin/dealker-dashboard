@@ -37,7 +37,7 @@ export default function AuctionOrdersPage() {
       <PageHeader title="Auction orders" subtitle="What happens after the hammer falls — payment, QC, shipping and delivery, for customer and vendor auctions separately." />
       <div className="flex flex-wrap items-center gap-2">
         <div className="flex rounded-lg border p-0.5">
-          {[["B2C", "B2C auctions"], ["B2B", "B2B auctions"]].map(([v, l]) => (
+          {[["B2C", "B2C auctions"], ["B2B", "B2B auctions"], ["BOTH", "B2B + B2C auctions"]].map(([v, l]) => (
             <button key={v} type="button" onClick={() => { setAudience(v); setPage(1) }}
               className={cn("rounded-md px-3 py-1.5 text-xs font-medium", audience === v ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:text-foreground")}>{l}</button>
           ))}

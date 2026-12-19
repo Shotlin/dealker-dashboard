@@ -14,6 +14,9 @@ import { formatINR } from "@/lib/utils"
 import { QcBadge } from "@/components/qc/QcBadge"
 import { QcPanel } from "@/components/qc/QcPanel"
 import { InvoicePanel } from "@/components/invoices/InvoicePanel"
+import { useQuery } from "@tanstack/react-query"
+import { listingsApi } from "@/services/listings.service"
+import { DeviceQcTable } from "@/components/qc/DeviceQcTable"
 import { ListingVideos } from "./ListingVideos"
 import { ApprovalBadge, CONDITION_META, ConditionBadge, OwnerBadge } from "./badges"
 
@@ -30,6 +33,13 @@ function Fact({ label, value }: { label: string; value?: React.ReactNode }) {
 export function ListingDetailSheet({ id, onClose }: { id: string | null; onClose: () => void }) {
   const { data: l, isLoading } = useListing(id)
   const actions = useListingActions()
+  const { data: units } = useQuery({
+    queryKey: ["listings", "units", id],
+    queryFn: () => listingsApi.units(id as string),
+    enabled: Boolean(id),
+  })
+  // only devices that carry something worth reviewing (IMEI, invoice, checklist)
+  const devices = (units ?? []).filter((u) => u.imei || u.invoice_url || u.checklist_report)
   const [active, setActive] = useState(0)
   const [rejecting, setRejecting] = useState(false)
   const [reason, setReason] = useState("")
@@ -116,6 +126,17 @@ export function ListingDetailSheet({ id, onClose }: { id: string | null; onClose
                   <h3 className="mb-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground">Quality check</h3>
                   <QcPanel listingId={l.id} />
                 </section>
+
+                {(l.invoice_url || devices.length > 0) && (
+                  <>
+                    <Separator />
+                    <section>
+                      <h3 className="mb-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground">Devices, IMEI &amp; invoice</h3>
+                      {l.invoice_url && <a href={l.invoice_url} target="_blank" rel="noreferrer" className="mb-2 inline-block text-sm font-medium text-primary hover:underline">Open listing purchase invoice ↗</a>}
+                      {devices.length > 0 && <DeviceQcTable devices={devices} />}
+                    </section>
+                  </>
+                )}
 
                 <Separator />
                 <section>

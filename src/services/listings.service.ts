@@ -1,4 +1,5 @@
 import api from "@/lib/api";
+import type { DeviceQcRow } from "@/types/device-qc.types";
 import type {
   ListingCard,
   ListingDetail,
@@ -26,7 +27,7 @@ export const listingsApi = {
       .then((r) => r.data),
   units: (id: string) =>
     api
-      .get<{ data: { unit_no: number; qc_video_url: string | null }[] }>(`/admin/listings/${id}/units`)
+      .get<{ data: (DeviceQcRow & { unit_no: number; qc_video_url: string | null })[] }>(`/admin/listings/${id}/units`)
       .then((r) => r.data.data),
   stats: () =>
     api
