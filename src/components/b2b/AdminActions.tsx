@@ -1,5 +1,6 @@
 "use client"
 
+import { DelhiveryPanel } from "@/components/courier/DelhiveryPanel"
 import { useState } from "react"
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
@@ -172,6 +173,8 @@ export function DispatchDialog({ order, onClose }: { order: B2bOrder | null; onC
           </div>
           {mode === "DELIVERY" ? (
             <>
+              <DelhiveryPanel kind="b2b" orderId={order.id} title="Create the shipment automatically"
+                onBooked={(b) => { setCourier("Delhivery"); setAwb(b.awb ?? ""); setUrl(b.trackingUrl ?? "") }} />
               <F label="Courier"><Select value={courier} onValueChange={setCourier}><SelectTrigger><SelectValue /></SelectTrigger><SelectContent>{COURIERS.map((c) => <SelectItem key={c} value={c}>{c}</SelectItem>)}</SelectContent></Select></F>
               <F label="Tracking number (AWB) *"><Input value={awb} onChange={(e) => setAwb(e.target.value)} /></F>
               <F label="Tracking link"><Input value={url} onChange={(e) => setUrl(e.target.value)} placeholder="https://…" /></F>

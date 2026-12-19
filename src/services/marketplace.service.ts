@@ -153,6 +153,7 @@ export interface ShippingProviderRow {
   configured?: boolean
   last_test_status?: string | null
   last_test_message?: string | null
+  extra_config?: { clientName?: string; logoUrl?: string; gstTin?: string; hsnCode?: string; hasWebhookSecret?: boolean }
 }
 
 export interface ShippingRule {

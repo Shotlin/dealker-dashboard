@@ -1,7 +1,7 @@
 "use client"
 
 /**
- * Shipping Providers — Shiprocket / Blue Dart / Porter settings + routing
+ * Shipping Providers — Delhivery One / Shiprocket / Blue Dart / Porter settings + routing
  * rules (spec §20/§45). Credentials are encrypted server-side; this page
  * only toggles providers and manages routing rules. Shiprocket credentials
  * themselves stay on the dedicated Shiprocket settings page.
@@ -15,6 +15,7 @@ import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Switch } from "@/components/ui/switch"
+import { DelhiverySettingsCard } from "@/components/courier/DelhiverySettingsCard"
 import { useSaveShippingRule, useShippingProviders, useShippingRules, useUpdateShippingProvider } from "@/hooks/useMarketplace"
 
 export default function ShippingSettingsPage() {
@@ -32,11 +33,13 @@ export default function ShippingSettingsPage() {
     <div className="space-y-6">
       <PageHeader
         title="Shipping Providers"
-        subtitle="Local delivery via Porter where eligible; national orders fall back through Shiprocket/Blue Dart. A route never fails because one provider is down."
+        subtitle="Delhivery One books shipments and labels for every order type. Other providers stay as fallbacks. A route never fails because one provider is down."
       />
 
+      {providersQuery.data?.filter((p) => p.provider === "DELHIVERY").map((p) => <DelhiverySettingsCard key={p.provider} p={p} />)}
+
       <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
-        {providersQuery.data?.map((p) => (
+        {providersQuery.data?.filter((p) => p.provider !== "DELHIVERY").map((p) => (
           <div key={p.provider} className="rounded-lg border p-4 space-y-3">
             <div className="flex items-center justify-between">
               <div>

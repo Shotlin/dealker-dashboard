@@ -14,6 +14,7 @@ import { usePermissions } from "@/hooks/usePermissions"
 import { useJourneyAction } from "@/hooks/useSellRequests"
 import { journeyApi, type PickupProvider, type SellRequest } from "@/services/sell-requests.service"
 import { fmtDateTime } from "./sell-request-ui"
+import { DelhiveryPanel } from "@/components/courier/DelhiveryPanel"
 
 const STAGE_LABEL: Record<string, string> = {
   LISTED: "Collecting offers", OFFER_ACCEPTED: "Offer accepted", PICKUP_REQUESTED: "Pickup requested", PICKUP_SCHEDULED: "Pickup scheduled", PICKED_UP: "Picked up",
@@ -122,6 +123,10 @@ export function JourneyPanel({ r }: { r: SellRequest }) {
           ? <Button size="sm" variant="outline" className="h-7" onClick={() => setDlg("pickup")}><Truck /> {j.pickup ? "Update courier" : "Arrange pickup"}</Button> : null}>
           {j.fulfilment.mode === "PICKUP" && <p className="text-sm">{j.fulfilment.address}{j.fulfilment.pincode ? ` — ${j.fulfilment.pincode}` : ""}<br /><span className="text-xs text-muted-foreground">{j.fulfilment.date} · {j.fulfilment.window}</span></p>}
           {j.fulfilment.note && <p className="text-xs text-muted-foreground">Customer note: {j.fulfilment.note}</p>}
+          {manage && live && j.fulfilment.mode === "PICKUP" && ["PICKUP_REQUESTED", "PICKUP_SCHEDULED"].includes(j.stage) && funded !== "PENDING" && funded !== "SUBMITTED" && (!j.pickup || j.pickup.provider === "DELHIVERY") && (
+            <DelhiveryPanel kind="sell" orderId={r.id} title="Delhivery pickup from the seller"
+              onBooked={(b) => run({ type: "pickup", id: r.id, provider: "DELHIVERY", awb: b.awb ?? undefined, courierName: "Delhivery", trackingUrl: b.trackingUrl ?? undefined })} />
+          )}
           {j.pickup && (
             <div className="rounded-md bg-muted/50 p-2 text-xs">
               <p><b>{j.pickup.courier ?? j.pickup.provider}</b>{j.pickup.awb && <> · AWB <span className="font-mono">{j.pickup.awb}</span></>} · {j.pickup.status.replace(/_/g, " ").toLowerCase()}</p>

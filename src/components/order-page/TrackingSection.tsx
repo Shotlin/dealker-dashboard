@@ -13,6 +13,8 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Textarea } from "@/components/ui/textarea"
 import { cn } from "@/lib/utils"
 import { useShipmentTracking } from "@/hooks/useShipmentTracking"
+import { DelhiveryPanel } from "@/components/courier/DelhiveryPanel"
+import { useQueryClient } from "@tanstack/react-query"
 import type { OrderOverview, OverviewSeller } from "@/types/order-overview.types"
 import { day, dayTime, money } from "./helpers"
 
@@ -112,6 +114,7 @@ function CreateDialog({ s, onClose }: { s: OverviewSeller | null; onClose: () =>
 
 export function TrackingSection({ d }: { d: OrderOverview }) {
   const { refreshFromCourier } = useShipmentTracking()
+  const qc = useQueryClient()
   const [updating, setUpdating] = useState<OverviewSeller | null>(null)
   const [creating, setCreating] = useState<OverviewSeller | null>(null)
   const parcels = d.sellers.filter((s) => s.status !== "CANCELLED" || s.shipment)
@@ -134,7 +137,8 @@ export function TrackingSection({ d }: { d: OrderOverview }) {
           if (!sh) return (
             <div key={s.id} className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-dashed p-4">
               <div><p className="text-sm font-medium">{parcels.length > 1 ? `Parcel ${idx + 1} · ` : ""}{s.vendor.name}</p><p className="text-xs text-muted-foreground">{s.status === "CANCELLED" ? "Cancelled — nothing to ship." : "No delivery partner has been booked for this parcel yet."}</p></div>
-              {s.can_create_shipment && <Button size="sm" onClick={() => setCreating(s)}><Plus className="mr-1.5 h-3.5 w-3.5" />Create shipment</Button>}
+              {s.can_create_shipment && <Button size="sm" variant="outline" onClick={() => setCreating(s)}><Plus className="mr-1.5 h-3.5 w-3.5" />Other courier</Button>}
+              {s.can_create_shipment && <DelhiveryPanel kind="seller" orderId={s.id} className="w-full" onBooked={() => { qc.invalidateQueries({ queryKey: ["order-overview"] }); qc.invalidateQueries({ queryKey: ["orders"] }) }} />}
             </div>
           )
           const late = sh.eta && new Date(sh.eta) < new Date() && !["DELIVERED", "CANCELLED"].includes(sh.status)
@@ -155,6 +159,7 @@ export function TrackingSection({ d }: { d: OrderOverview }) {
               </div>
 
               <RouteTrack s={s} />
+              {sh.provider === "DELHIVERY" && <DelhiveryPanel kind="seller" orderId={s.id} />}
 
               <div className="grid gap-3 text-sm sm:grid-cols-3">
                 <div className="rounded-lg bg-muted/50 p-3"><p className="text-xs text-muted-foreground">Tracking number</p>

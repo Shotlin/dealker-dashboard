@@ -189,7 +189,7 @@ export type JourneyStage =
   | "LISTED" | "OFFER_ACCEPTED" | "PICKUP_REQUESTED" | "PICKUP_SCHEDULED" | "PICKED_UP" | "IN_TRANSIT" | "RECEIVED"
   | "INSPECTING" | "FINAL_PRICE" | "PAYOUT_PENDING" | "PAID" | "RETURNING" | "CLOSED"
 export type VendorPaymentStatus = "NONE" | "PENDING" | "SUBMITTED" | "HELD" | "REFUNDING" | "REFUNDED"
-export type PickupProvider = "SHIPROCKET" | "PORTER" | "BLUEDART" | "SELF"
+export type PickupProvider = "DELHIVERY" | "SHIPROCKET" | "PORTER" | "BLUEDART" | "SELF"
 export type PickupStatus = "PICKUP_SCHEDULED" | "PICKED_UP" | "IN_TRANSIT" | "RECEIVED" | "FAILED" | "CANCELLED"
 
 /** Customer-facing journey of a SELL request (buyer payment, pickup, inspection price, payout). */

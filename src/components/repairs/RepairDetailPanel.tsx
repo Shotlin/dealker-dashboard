@@ -18,6 +18,7 @@ import { downloadPdf, viewPdf } from "@/services/sales-invoices.service"
 import { PROBLEM_LABEL, repairsApi, type Repair, type RepairItem } from "@/services/repairs.service"
 import { AssignDialog, DiagnosisDialog, NoteDialog, PaymentDialog, QcDialog, QuoteDialog } from "./RepairDialogs"
 import { ChannelPill, RepairStatusBadge, fmtDate, fmtDay } from "./repair-ui"
+import { DelhiveryPanel } from "@/components/courier/DelhiveryPanel"
 import { FulfilmentSection, OffersSection, OutForDeliveryDialog, PickupDialog, RatingSection, TrackingSection } from "./RepairMarketplace"
 
 const STAGES: Array<[string, string]> = [["INTAKE", "Intake"], ["DIAGNOSIS", "Diagnosis"], ["REPAIR_PROGRESS", "Repair progress"], ["FINAL_QC", "Final QC"], ["DELIVERY", "Delivery"], ["DISPUTE", "Dispute"]]
@@ -256,6 +257,15 @@ function RepairDetail({ id }: { id: string }) {
       <TrackingSection r={r} />
 
       <Evidence r={r} canAdd={manage && !closed} />
+
+      {manage && !closed && r.fulfilment === "PICKUP_DELIVERY" && r.status === "ACCEPTED" && !r.timeline.some((e) => e.kind === "PICKED_UP") && (
+        <DelhiveryPanel kind="repair" leg="REVERSE" orderId={r.id} title="Delhivery pickup from the customer"
+          onBooked={(b) => run("create-pickup", { partner: "DELHIVERY", bookingId: b.awb ?? undefined, trackingUrl: b.trackingUrl ?? undefined })} />
+      )}
+      {manage && !closed && r.fulfilment === "PICKUP_DELIVERY" && r.status === "READY_FOR_DELIVERY" && !r.timeline.some((e) => e.kind === "OUT_FOR_DELIVERY") && (
+        <DelhiveryPanel kind="repair" leg="FORWARD" orderId={r.id} title="Delhivery delivery to the customer"
+          onBooked={(b) => run("create-delivery", { partner: "DELHIVERY", bookingId: b.awb ?? undefined, trackingUrl: b.trackingUrl ?? undefined })} />
+      )}
 
       {manage && !closed && (
         <Section title="Actions">

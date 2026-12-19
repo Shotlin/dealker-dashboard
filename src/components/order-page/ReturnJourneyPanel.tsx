@@ -1,5 +1,6 @@
 "use client"
 
+import { DelhiveryPanel } from "@/components/courier/DelhiveryPanel"
 import { useEffect, useState } from "react"
 import { ClipboardCheck, ExternalLink, Plus, RefreshCw, Truck, X } from "lucide-react"
 import { Badge } from "@/components/ui/badge"
@@ -14,6 +15,7 @@ import { dayTime, money } from "./helpers"
 
 const SELECT = "h-9 rounded-md border bg-white px-2 text-sm"
 const PROVIDERS: { value: PickupProvider; label: string }[] = [
+  { value: "DELHIVERY", label: "Delhivery" },
   { value: "SHIPROCKET", label: "Shiprocket" },
   { value: "PORTER", label: "Porter" },
   { value: "BLUEDART", label: "Blue Dart" },
@@ -56,7 +58,9 @@ function PickupBlock({ refundId, journey, open }: { refundId: string; journey: R
 
   const form = (
     <div className="space-y-3 rounded-lg bg-muted/40 p-4">
-      <p className="text-xs text-muted-foreground">Book the pickup in your Shiprocket / Porter panel, then type the details here. The customer will see “Return approved” and can track the pickup.</p>
+      <DelhiveryPanel kind="return" orderId={refundId} title="Delhivery pickup from the customer"
+        onBooked={(b) => a.savePickup.mutate({ provider: "DELHIVERY", awb: b.awb ?? undefined, courierName: "Delhivery", trackingUrl: b.trackingUrl ?? undefined })} />
+      <p className="text-xs text-muted-foreground">Or book with another courier and type the details here. The customer will see “Return approved” and can track the pickup.</p>
       <div className="grid gap-3 sm:grid-cols-2">
         <div className="space-y-1.5"><Label>Pickup partner</Label>
           <select className={cn(SELECT, "w-full")} value={provider} onChange={(e) => setProvider(e.target.value as PickupProvider)}>{PROVIDERS.map((x) => <option key={x.value} value={x.value}>{x.label}</option>)}</select></div>

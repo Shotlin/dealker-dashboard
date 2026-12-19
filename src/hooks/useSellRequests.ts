@@ -180,7 +180,7 @@ export function useQcAction(kind: RequestKind) {
 
 export type JourneyCall =
   | { type: "fundingConfirm"; id: string; method?: string; reference?: string }
-  | { type: "pickup"; id: string; provider: "SHIPROCKET" | "PORTER" | "BLUEDART" | "SELF"; awb?: string; courierName?: string; trackingUrl?: string; scheduledAt?: string }
+  | { type: "pickup"; id: string; provider: "DELHIVERY" | "SHIPROCKET" | "PORTER" | "BLUEDART" | "SELF"; awb?: string; courierName?: string; trackingUrl?: string; scheduledAt?: string }
   | { type: "pickupStatus"; id: string; status: "PICKED_UP" | "IN_TRANSIT" | "RECEIVED" | "FAILED" | "CANCELLED" }
   | { type: "pickupSync"; id: string }
   | { type: "received"; id: string }

@@ -1,4 +1,4 @@
-export type PickupProvider = "SHIPROCKET" | "PORTER" | "BLUEDART" | "SELF"
+export type PickupProvider = "DELHIVERY" | "SHIPROCKET" | "PORTER" | "BLUEDART" | "SELF"
 export type PickupStatus = "PICKUP_SCHEDULED" | "PICKED_UP" | "IN_TRANSIT" | "RECEIVED" | "FAILED" | "CANCELLED"
 export type QcResult = "OK" | "MINOR_ISSUE" | "FAILED"
 export type PriceStatus = "NONE" | "PROPOSED" | "ACCEPTED" | "CLARIFICATION"
