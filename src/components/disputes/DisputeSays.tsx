@@ -120,10 +120,10 @@ export function DisputeCard({ dispute: d, showHeader = true }: { dispute: Disput
   )
 }
 
-/** Drop onto any record page; renders nothing when that record has no dispute. */
-export function DisputeFor({ type, id }: { type: DisputeEntity; id: string }) {
+/** Drop onto any record page. Shows `fallback` (default: nothing) while loading, without access, or with no dispute. */
+export function DisputeFor({ type, id, fallback = null }: { type: DisputeEntity; id: string; fallback?: React.ReactNode }) {
   const { data } = useDispute(type, id)
-  return data ? <DisputeCard dispute={data} showHeader={false} /> : null
+  return data ? <DisputeCard dispute={data} showHeader={false} /> : <>{fallback}</>
 }
 
 /** One-line red / yellow preview for notification rows. */

@@ -43,7 +43,9 @@ export function ResolveDialog({ order, onClose }: { order: B2bOrder | null; onCl
           <DialogTitle>Resolve dispute · {order.order_number}</DialogTitle>
           <DialogDescription>{order.buyer_name} → {order.seller_name} · {order.quantity} × {order.product_name} · {formatMoney(order.subtotal)} held in escrow</DialogDescription>
         </DialogHeader>
-        <DisputeFor type="b2b_order" id={order.id} />
+        <DisputeFor type="b2b_order" id={order.id} fallback={
+          <div className="rounded-lg bg-red-50 p-3 text-sm text-red-800"><span className="font-medium">Buyer says:</span> {order.dispute_reason}{order.received_quantity != null && ` (received ${order.received_quantity} of ${order.quantity})`}</div>
+        } />
         <RadioGroup value={decision} onValueChange={(v) => setDecision(v as typeof decision)} className="space-y-2">
           {([["RELEASE", "Release full payment to seller", `Seller receives ${formatMoney(order.seller_payable)} after ${order.commission_percent}% commission.`],
              ["PARTIAL", "Release for fewer units, refund the rest", "Use when only part of the order was delivered properly."],
