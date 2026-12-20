@@ -1,5 +1,6 @@
 "use client"
 
+import { DisputeFor } from "@/components/disputes/DisputeSays"
 import { useState } from "react"
 import { AlertTriangle, Banknote, Check, ClipboardCheck, PackageCheck, Play, Plus, Receipt, RotateCcw, Send, Stethoscope, Truck, UserCheck, Wrench, XCircle, Zap } from "lucide-react"
 import { toast } from "sonner"
@@ -154,6 +155,8 @@ function RepairDetail({ id }: { id: string }) {
           {r.money.overdue && <span className="rounded-full bg-red-50 px-2 py-0.5 text-xs font-medium text-red-700">Payment overdue</span>}</div>
         <p className="text-xs text-muted-foreground">Requested {fmtDate(r.createdAt)} · {r.deviceCount} device{r.deviceCount === 1 ? "" : "s"}{r.deliveredCount > 0 && ` · ${r.deliveredCount} delivered`}</p>
       </header>
+
+      <DisputeFor type="repair" id={r.id} />
 
       <Section title="Customer">
         <dl>

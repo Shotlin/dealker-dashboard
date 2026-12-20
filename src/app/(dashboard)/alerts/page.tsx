@@ -9,6 +9,7 @@
 import { useEffect, useState } from "react"
 import Link from "next/link"
 import { Bell, BellOff, CheckCheck, Settings2 } from "lucide-react"
+import { ComplaintPreview } from "@/components/disputes/DisputeSays"
 import { PageHeader } from "@/components/shared/PageHeader"
 import { QueryErrorBlock } from "@/components/shared/query-error-block"
 import { SEVERITY_DOT } from "@/components/layout/NotificationPanel"
@@ -82,7 +83,7 @@ function Feed() {
                   <p className={cn("text-sm", !a.is_read && "font-medium")}>
                     {a.link ? <Link href={a.link} onClick={() => !a.is_read && markRead.mutate([a.id])} className="hover:underline">{a.title}</Link> : a.title}
                   </p>
-                  {a.body && <p className="text-xs text-muted-foreground">{a.body}</p>}
+                  {a.complaint ? <ComplaintPreview complaint={a.complaint} /> : a.body && <p className="text-xs text-muted-foreground">{a.body}</p>}
                   <p className="mt-1 flex flex-wrap items-center gap-2 text-[11px] text-muted-foreground">
                     <Badge variant="outline" className="h-4 px-1.5 text-[10px] font-normal">{a.type_label ?? a.type}</Badge>
                     {formatDateTime(a.created_at)}

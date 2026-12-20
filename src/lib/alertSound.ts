@@ -28,6 +28,7 @@ export const TONE_FOR_TYPE: Record<string, AlertTone> = {
   AUCTION_STARTED: "auction", AUCTION_ENDING: "auction", AUCTION_WON: "auction", AUCTION_REQUEST: "auction",
   SELL_REQUEST: "sell", SELL_PAYOUT: "sell", EXCHANGE_REQUEST: "sell",
   REFUND_REQUEST: "return", PICKUP_FAILED: "return", DELIVERY_FAILED: "return", RTO: "return",
+  DISPUTE_RAISED: "return", VENDOR_REPLIED: "support",
   NEW_SUPPORT_TICKET: "support", SUPPORT_MESSAGE: "support",
   NEW_VENDOR: "vendor", VENDOR_KYC: "vendor", PRODUCT_REQUEST: "vendor", DEMAND_POSTED: "vendor", QC_FAILED: "vendor",
   VENDOR_PAYOUT: "payment", CAMPAIGN_PURCHASED: "payment",

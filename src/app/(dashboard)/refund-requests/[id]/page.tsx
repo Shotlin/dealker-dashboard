@@ -14,6 +14,7 @@ import { LogCallDialog, NoteDialog } from "@/components/refund-case/LogCallDialo
 import { ProofTab } from "@/components/refund-case/ProofTab"
 import { SummaryTab } from "@/components/refund-case/SummaryTab"
 import { TalksTab } from "@/components/refund-case/TalksTab"
+import { DisputeFor } from "@/components/disputes/DisputeSays"
 import { TimelineTab } from "@/components/refund-case/TimelineTab"
 import { useRefundCase } from "@/hooks/useRefundCase"
 import type { Party } from "@/types/refund-case.types"
@@ -48,6 +49,7 @@ export default function RefundCasePage({ params }: { params: { id: string } }) {
   return (
     <div className="mx-auto w-full max-w-[1400px] space-y-5">
       <CaseHeader c={c} onOpenChat={() => setTab("talks")} />
+      <DisputeFor type="refund_request" id={c.request.id} />
 
       <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_340px]">
         <Tabs value={tab} onValueChange={(v) => setTab(v as TabKey)} className="min-w-0">

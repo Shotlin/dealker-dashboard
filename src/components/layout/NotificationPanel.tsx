@@ -13,6 +13,7 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
 import { ScrollArea } from "@/components/ui/scroll-area"
 import { Button } from "@/components/ui/button"
 import { Separator } from "@/components/ui/separator"
+import { ComplaintPreview } from "@/components/disputes/DisputeSays"
 import { useAlertActions, useAlertUnread, useAlerts, usePendingWork } from "@/hooks/useAlerts"
 import { isAlertMuted, playAlertTone, setAlertMuted, unlockAlertSounds } from "@/lib/alertSound"
 import { cn, formatRelativeTime } from "@/lib/utils"
@@ -85,7 +86,7 @@ export function NotificationPanel({ children }: { children: React.ReactNode }) {
               <span className={cn("mt-1.5 h-2 w-2 shrink-0 rounded-full", SEVERITY_DOT[a.severity])} />
               <div className="min-w-0 flex-1">
                 <p className={cn("truncate text-sm text-foreground", !a.is_read && "font-medium")}>{a.title}</p>
-                {a.body && <p className="truncate text-xs text-muted-foreground">{a.body}</p>}
+                {a.complaint ? <ComplaintPreview complaint={a.complaint} /> : a.body && <p className="truncate text-xs text-muted-foreground">{a.body}</p>}
                 <p className="mt-1 text-[10px] text-muted-foreground">{a.type_label ?? a.type} · {formatRelativeTime(a.created_at)}</p>
               </div>
             </button>

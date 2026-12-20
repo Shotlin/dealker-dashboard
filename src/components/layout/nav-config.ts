@@ -50,6 +50,7 @@ import {
   Flame,
   type LucideIcon,
   FilePen,
+  MessageSquareWarning,
 } from "lucide-react"
 
 export type NavBadgeKey = "pendingOrders" | "pendingListings" | "supportUnread" | "alerts"
@@ -94,6 +95,7 @@ export const NAV_SECTIONS: NavSection[] = [
       { label: "Exchange Orders", href: "/exchange-requests", icon: Repeat },
       { label: "Seller Orders", href: "/seller-orders", icon: Package },
       { label: "Returns & Refunds", href: "/refund-requests", icon: Undo2 },
+      { label: "Disputes & Complaints", href: "/disputes", icon: MessageSquareWarning },
     ],
   },
   {

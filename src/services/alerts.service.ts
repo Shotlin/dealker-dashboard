@@ -8,7 +8,18 @@ const clean = (p: Record<string, unknown>) =>
 
 export type Severity = "INFO" | "WARNING" | "CRITICAL"
 
+/** Present on dispute / complaint alerts: who is involved and the latest words of each side. */
+export interface AlertComplaint {
+  source: string
+  reference: string
+  customer_name: string | null
+  vendor_names: string[]
+  customer_says: { text: string | null } | null
+  vendor_says: { text: string | null } | null
+}
+
 export interface AlertRow {
+  complaint?: AlertComplaint
   id: number
   type: string
   type_label: string | null

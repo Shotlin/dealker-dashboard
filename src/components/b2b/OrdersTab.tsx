@@ -11,6 +11,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Skeleton } from "@/components/ui/skeleton"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import { Textarea } from "@/components/ui/textarea"
+import { DisputeFor } from "@/components/disputes/DisputeSays"
 import { BalanceReminder } from "@/components/orders/BalanceReminder"
 import { PackingProofs } from "@/components/orders/PackingProofs"
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
@@ -37,12 +38,12 @@ export function ResolveDialog({ order, onClose }: { order: B2bOrder | null; onCl
   const partialPayable = partialGross - Math.round(partialGross * order.commission_percent) / 100
   return (
     <Dialog open onOpenChange={(o) => !o && onClose()}>
-      <DialogContent className="sm:max-w-lg">
+      <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-2xl">
         <DialogHeader>
           <DialogTitle>Resolve dispute · {order.order_number}</DialogTitle>
           <DialogDescription>{order.buyer_name} → {order.seller_name} · {order.quantity} × {order.product_name} · {formatMoney(order.subtotal)} held in escrow</DialogDescription>
         </DialogHeader>
-        <div className="rounded-lg bg-red-50 p-3 text-sm text-red-800"><span className="font-medium">Buyer says:</span> {order.dispute_reason}{order.received_quantity != null && ` (received ${order.received_quantity} of ${order.quantity})`}</div>
+        <DisputeFor type="b2b_order" id={order.id} />
         <RadioGroup value={decision} onValueChange={(v) => setDecision(v as typeof decision)} className="space-y-2">
           {([["RELEASE", "Release full payment to seller", `Seller receives ${formatMoney(order.seller_payable)} after ${order.commission_percent}% commission.`],
              ["PARTIAL", "Release for fewer units, refund the rest", "Use when only part of the order was delivered properly."],
