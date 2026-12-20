@@ -35,8 +35,9 @@ const base = (kind: CourierKind, id: string) => `/admin/courier/${kind}/${id}`
 
 export const courierApi = {
   status: () => api.get<ApiResponse<CourierAvailability>>("/admin/courier/status").then((r) => r.data.data),
-  get: (kind: CourierKind, id: string, leg?: CourierLeg) => api.get<ApiResponse<CourierBooking | null>>(base(kind, id), q(leg)).then((r) => r.data.data),
-  book: (kind: CourierKind, id: string, leg?: CourierLeg) => api.post<ApiResponse<CourierBooking>>(`${base(kind, id)}/book`, { leg }).then((r) => r.data.data),
+  get: (kind: CourierKind, id: string, leg?: CourierLeg) => api.get<ApiResponse<CourierBooking | null> & { suggestedWeightGrams?: number | null }>(base(kind, id), q(leg))
+    .then((r) => ({ booking: r.data.data, suggestedWeightGrams: r.data.suggestedWeightGrams ?? null })),
+  book: (kind: CourierKind, id: string, weightGrams: number, leg?: CourierLeg) => api.post<ApiResponse<CourierBooking>>(`${base(kind, id)}/book`, { leg, weightGrams }).then((r) => r.data.data),
   pickup: (kind: CourierKind, id: string, body: { date?: string; leg?: CourierLeg }) => api.post<ApiResponse<CourierBooking>>(`${base(kind, id)}/pickup`, body).then((r) => r.data.data),
   track: (kind: CourierKind, id: string, leg?: CourierLeg) => api.post<ApiResponse<{ booking: CourierBooking } | null>>(`${base(kind, id)}/track`, { leg }).then((r) => r.data.data),
   cancel: (kind: CourierKind, id: string, leg?: CourierLeg) => api.post<ApiResponse<CourierBooking | null>>(`${base(kind, id)}/cancel`, { leg }).then((r) => r.data.data),

@@ -17,7 +17,7 @@ const errText = (e: unknown) => (e as { response?: { data?: { message?: string }
 
 /**
  * Create a Delhivery shipment for an order, download the real Delhivery label, ask for the pickup and track it.
- * Nothing is typed: addresses, phones, weight and COD come from the order. `onBooked` lets a flow save its own pickup record.
+ * Addresses, phones and COD come from the order; only the packed weight is confirmed. `onBooked` lets a flow save its own pickup record.
  */
 export function DelhiveryPanel({ kind, orderId, leg, title = "Delhivery shipment", onBooked, className }: {
   kind: CourierKind; orderId: string; leg?: CourierLeg; title?: string; onBooked?: (b: CourierBooking) => void; className?: string
@@ -27,15 +27,19 @@ export function DelhiveryPanel({ kind, orderId, leg, title = "Delhivery shipment
   const avail = useQuery({ queryKey: ["courier", "status"], queryFn: courierApi.status, staleTime: 60_000 })
   const booking = useQuery({ queryKey: key, queryFn: () => courierApi.get(kind, orderId, leg), enabled: avail.data?.available === true, retry: false })
   const [date, setDate] = useState("")
-  const done = (b: CourierBooking | null | undefined) => qc.setQueryData(key, b ?? null)
-  const book = useMutation({ mutationFn: () => courierApi.book(kind, orderId, leg), onSuccess: (b) => { done(b); toast.success(`Delhivery shipment created · AWB ${b.awb}`); onBooked?.(b) }, onError: (e) => toast.error(errText(e)) })
+  const [typed, setTyped] = useState<string | null>(null)
+  const weight = typed ?? String(booking.data?.suggestedWeightGrams ?? "")
+  const grams = Number(weight)
+  const weightOk = grams >= 50 && grams <= 30000
+  const done = (b: CourierBooking | null | undefined) => qc.setQueryData(key, { booking: b ?? null, suggestedWeightGrams: booking.data?.suggestedWeightGrams ?? null })
+  const book = useMutation({ mutationFn: () => courierApi.book(kind, orderId, grams, leg), onSuccess: (b) => { done(b); toast.success(`Delhivery shipment created · AWB ${b.awb}`); onBooked?.(b) }, onError: (e) => toast.error(errText(e)) })
   const pickup = useMutation({ mutationFn: () => courierApi.pickup(kind, orderId, { leg, date: date || undefined }), onSuccess: (b) => { done(b); toast.success("Pickup requested") }, onError: (e) => toast.error(errText(e)) })
   const track = useMutation({ mutationFn: () => courierApi.track(kind, orderId, leg), onSuccess: (r) => { if (r?.booking) done(r.booking); toast.success("Status updated") }, onError: (e) => toast.error(errText(e)) })
   const cancel = useMutation({ mutationFn: () => courierApi.cancel(kind, orderId, leg), onSuccess: () => { done(null); toast.success("Shipment cancelled") }, onError: (e) => toast.error(errText(e)) })
   const label = useMutation({ mutationFn: () => courierApi.openLabel(kind, orderId, leg), onSuccess: () => qc.invalidateQueries({ queryKey: key }), onError: (e) => toast.error(errText(e)) })
 
   if (!avail.data) return null
-  const b = booking.data
+  const b = booking.data?.booking
   const brand = <DelhiveryBadge logoUrl={avail.data.brand.logoUrl} />
   if (!avail.data.available) {
     return (
@@ -50,7 +54,12 @@ export function DelhiveryPanel({ kind, orderId, leg, title = "Delhivery shipment
     <div className={`space-y-2 rounded-lg border p-3 ${className ?? ""}`}>
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2">{brand}<span className="text-sm font-medium">{title}</span>{avail.data.testMode && <span className="rounded bg-amber-100 px-1.5 py-0.5 text-[10px] font-semibold text-amber-800">TEST MODE</span>}</div>
-        {!live && <Button size="sm" disabled={book.isPending} onClick={() => book.mutate()}><Truck /> {book.isPending ? "Creating…" : "Create Delhivery shipment"}</Button>}
+        {!live && (
+          <div className="flex items-center gap-2">
+            <Input type="number" min={50} max={30000} value={weight} onChange={(e) => setTyped(e.target.value)} placeholder="Weight (g)" aria-label="Packed parcel weight in grams" className="h-8 w-28 text-xs" />
+            <Button size="sm" disabled={book.isPending || !weightOk} title={weightOk ? "" : "Enter the packed parcel weight in grams"} onClick={() => book.mutate()}><Truck /> {book.isPending ? "Creating…" : "Create Delhivery shipment"}</Button>
+          </div>
+        )}
       </div>
       {live && b && (
         <>
