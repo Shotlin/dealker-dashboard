@@ -17,6 +17,7 @@ import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Textarea } from "@/components/ui/textarea"
 import { MoneyPreview } from "@/components/auctions/MoneyPreview"
+import { PartialPaymentCard, emptyPartial, partialPayload, validatePartial, type PartialPaymentValue } from "@/components/auctions/PartialPaymentCard"
 import { useAuctionProducts, useAuctionRules, useCreateAuction } from "@/hooks/useAuctions"
 import { useDebounce } from "@/hooks/useDebounce"
 import { usePermissions } from "@/hooks/usePermissions"
@@ -74,6 +75,7 @@ export default function NewAuctionPage() {
   const [quantity, setQuantity] = useState("1")
   const [invited, setInvited] = useState<string[]>([])
   const vendorOptions = useListingVendors().data ?? []
+  const [partial, setPartial] = useState<PartialPaymentValue>(emptyPartial)
 
   const sp = num(startPrice) ?? 0
   const feeN = num(fee) ?? 0
@@ -103,6 +105,8 @@ export default function NewAuctionPage() {
   const submit = (draft: boolean) => {
     if (!product) return toast.error("Choose a product first")
     if (!draft && Object.keys(errors).length) return toast.error(Object.values(errors)[0])
+    const partialErr = validatePartial(partial, sp)
+    if (partialErr) return toast.error(partialErr)
     create.mutate(
       {
         productId: product.id,
@@ -119,6 +123,7 @@ export default function NewAuctionPage() {
         durationHours: hours,
         ...(isPlatform && refundPct !== "" ? { loserFeeRefundPct: Number(refundPct) } : {}),
         ...(isPlatform && sharePct !== "" ? { feeVendorSharePct: Number(sharePct) } : {}),
+        ...partialPayload(partial),
         saveAsDraft: draft,
       },
       {
@@ -242,6 +247,10 @@ export default function NewAuctionPage() {
               <Field label="Description — optional"><Textarea value={description} onChange={(e) => setDescription(e.target.value)} rows={2} /></Field>
             </div>
           </section>
+
+          <div className={cn(!product && "pointer-events-none opacity-50")}>
+            <PartialPaymentCard value={partial} onChange={setPartial} price={sp} />
+          </div>
 
           {/* 3 — schedule */}
           <section className={cn("rounded-xl border bg-card p-4", !product && "pointer-events-none opacity-50")} aria-labelledby="s3">

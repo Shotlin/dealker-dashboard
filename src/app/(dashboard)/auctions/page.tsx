@@ -17,6 +17,7 @@ import { LoadingSkeleton } from "@/components/shared/LoadingSkeleton"
 import { StatCard } from "@/components/dashboard/StatCard"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
+import { PartialBadge } from "@/components/auctions/PartialPaymentCard"
 import { AuctionStatusBadge, Countdown, dt } from "@/components/auctions/auction-ui"
 import { useAuctionAction, useAuctionAttention, useAuctionList, useAuctionStats } from "@/hooks/useAuctions"
 import { usePermissions } from "@/hooks/usePermissions"
@@ -174,7 +175,8 @@ export default function AuctionsPage() {
                     {/* eslint-disable-next-line @next/next/no-img-element */}
                     {r.image_url ? <img src={r.image_url} alt="" className="h-10 w-10 rounded-md object-cover" /> : <div className="h-10 w-10 rounded-md bg-muted" />}
                     <span className="min-w-0"><span className="block max-w-[220px] truncate text-sm font-medium">{r.title}</span>
-                      <span className="text-xs text-muted-foreground">{r.auction_number}{r.audience === "B2B" ? ` · B2B lot ×${r.quantity}` : r.audience === "BOTH" ? " · B2B + B2C" : ""}</span></span>
+                      <span className="text-xs text-muted-foreground">{r.auction_number}{r.audience === "B2B" ? ` · B2B lot ×${r.quantity}` : r.audience === "BOTH" ? " · B2B + B2C" : ""}</span>
+                      <PartialBadge enabled={r.partial_payment_enabled} type={r.partial_type} value={r.partial_value} /></span>
                   </Link>) },
                 { id: "s", header: "Seller", cell: (r) => <span className="text-sm">{r.owner_type === "ADMIN" ? "Dealkr (own)" : r.seller_name ?? "Vendor"}</span> },
                 { id: "p", header: "Price", cell: (r) => (

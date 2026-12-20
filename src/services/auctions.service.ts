@@ -57,6 +57,9 @@ export interface Auction {
   max_extensions: number
   extension_count: number
   payment_window_hours: number
+  partial_payment_enabled?: boolean
+  partial_type?: "PERCENT" | "FLAT" | null
+  partial_value?: number | string | null
   starts_at: string
   ends_at: string
   original_ends_at: string
@@ -210,6 +213,9 @@ export interface CreateAuctionInput {
   durationHours?: number
   loserFeeRefundPct?: number
   feeVendorSharePct?: number
+  partialPaymentEnabled?: boolean
+  partialType?: "PERCENT" | "FLAT"
+  partialValue?: number
   invoiceId?: string
   devices?: Array<{ unitNo: number | string; imei?: string; invoiceId?: string; batteryHealth?: number; notes?: string; checklist?: { answers: Record<string, string> } }>
   saveAsDraft?: boolean

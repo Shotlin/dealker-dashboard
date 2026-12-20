@@ -22,6 +22,7 @@ import {
 } from "@/components/ui/alert-dialog"
 import { AuctionStatusBadge, Countdown, dt } from "@/components/auctions/auction-ui"
 import { DeviceQcTable } from "@/components/qc/DeviceQcTable"
+import { PartialBadge } from "@/components/auctions/PartialPaymentCard"
 import { PriceChart } from "@/components/auctions/PriceChart"
 import { useAuctionAction, useAuctionDetail, useAuctionLive, useBidderBlock } from "@/hooks/useAuctions"
 import { usePermissions } from "@/hooks/usePermissions"
@@ -83,6 +84,7 @@ export default function AuctionControlRoom() {
         <div className="flex flex-wrap items-center gap-2">
           <AuctionStatusBadge status={status} />
           <span className="rounded-full border px-2 py-0.5 text-xs font-medium">{a.audience === "BOTH" ? "B2B + B2C" : a.audience}</span>
+          <PartialBadge enabled={a.partial_payment_enabled} type={a.partial_type} value={a.partial_value} />
           {["LIVE", "PAUSED"].includes(status) && (
             <span className={cn("inline-flex items-center gap-1 text-xs", connected ? "text-green-600" : "text-muted-foreground")}>
               <CircleDot className="h-3 w-3" /> {connected ? "Live feed" : "Polling"}
