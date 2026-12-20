@@ -1,5 +1,6 @@
 "use client"
 
+import { BalanceReminder } from "@/components/orders/BalanceReminder"
 import { useState } from "react"
 import { Clock, Eye, MapPin, Package, Store, Truck } from "lucide-react"
 import { Button } from "@/components/ui/button"
@@ -173,6 +174,11 @@ export function RequirementSheet({ id, onClose }: { id: string | null; onClose: 
                           </div>
                           <div className="flex items-center gap-3"><PayState status={o.payment_status} /><OrderStatusBadge status={o.status} /></div>
                         </div>
+                        {Number(o.balance_due ?? 0) > 0 && !o.balance_paid_at && ["DISPATCHED", "DELIVERED"].includes(o.status) && (
+                          <div className="mt-2">
+                            <BalanceReminder kind="b2b" orderId={o.id} balanceDue={o.balance_due} reminderCount={o.balance_reminder_count} lastReminderAt={o.last_balance_reminder_at} />
+                          </div>
+                        )}
                         {["PAID", "PACKED", "DISPATCHED", "DELIVERED"].includes(o.status) && (
                           <div className="mt-2 flex flex-wrap gap-2 border-t pt-2">
                             {o.status === "PAID" && <Button size="sm" variant="outline" disabled={setOrderStatus.isPending} onClick={() => setOrderStatus.mutate({ id: o.id, status: "PACKED" })}>Mark packed</Button>}

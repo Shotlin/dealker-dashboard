@@ -40,6 +40,9 @@ export interface B2bOrder {
   released_amount: number | null; dispute_status: string | null; dispute_reason: string | null; dispute_resolution: string | null; created_at: string
   fulfilment_type?: "DELIVERY" | "PICKUP"; pickup_at?: string | null; pickup_note?: string | null; payment_method?: string | null; cancel_reason?: string | null
   thumbnail_url?: string | null
+  /** Partial payment: what the buyer still owes the seller (NUMERIC → may arrive as a string) and the reminder trail. */
+  balance_due?: number | string | null; balance_paid_at?: string | null
+  balance_reminder_count?: number; last_balance_reminder_at?: string | null
 }
 
 export interface B2bEvent { type: string; actor_label: string | null; note: string | null; order_id: string | null; created_at: string }

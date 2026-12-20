@@ -44,6 +44,11 @@ export interface Order {
   total_amount: number
   payment_method: PaymentMethod
   payment_status: string
+  /** Partial payment: FULL_ONLINE / COD / PARTIAL, what is still owed (NUMERIC → may arrive as a string) and the reminder trail. */
+  payment_plan?: string
+  amount_due?: number | string | null
+  balance_reminder_count?: number
+  last_balance_reminder_at?: string | null
   coupon_code: string | null
   delivery_address: DeliveryAddress
   delivery_notes: string | null

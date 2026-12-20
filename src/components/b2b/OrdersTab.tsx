@@ -1,6 +1,6 @@
 "use client"
 
-import { useState } from "react"
+import { Fragment, useState } from "react"
 import { Search, Store, Truck } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Card } from "@/components/ui/card"
@@ -11,6 +11,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Skeleton } from "@/components/ui/skeleton"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import { Textarea } from "@/components/ui/textarea"
+import { BalanceReminder } from "@/components/orders/BalanceReminder"
 import { PackingProofs } from "@/components/orders/PackingProofs"
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { useB2bMutations, useB2bOrders } from "@/hooks/useB2bAdmin"
@@ -124,7 +125,8 @@ export function OrdersTab({ initialStatus = "" }: { initialStatus?: string }) {
           {isLoading ? Array.from({ length: 6 }).map((_, i) => <TableRow key={i}><TableCell colSpan={9}><Skeleton className="h-10" /></TableCell></TableRow>)
             : rows.length === 0 ? <TableRow><TableCell colSpan={9} className="h-40 text-center text-muted-foreground">No B2B orders match.</TableCell></TableRow>
             : rows.map((o) => (
-              <TableRow key={o.id}>
+              <Fragment key={o.id}>
+              <TableRow>
                 <TableCell>
                   <p className="text-sm font-medium">{o.order_number}</p>
                   <p className="max-w-[170px] truncate text-xs text-muted-foreground">{o.product_name}</p>
@@ -133,7 +135,8 @@ export function OrdersTab({ initialStatus = "" }: { initialStatus?: string }) {
                 <TableCell className="text-right text-sm tabular-nums">{o.quantity} units</TableCell>
                 <TableCell className="text-right font-medium tabular-nums">{formatMoney(o.subtotal)}</TableCell>
                 <TableCell className="text-right text-xs tabular-nums text-muted-foreground">{formatMoney(o.commission_amount)} <span>({o.commission_percent}%)</span></TableCell>
-                <TableCell><PayState status={o.payment_status} />{o.payment_method && <span className="block text-[11px] text-muted-foreground">{o.payment_method === "WALLET" ? "Dealkr wallet" : "Recorded by admin"}</span>}</TableCell>
+                <TableCell><PayState status={o.payment_status} />{o.payment_method && <span className="block text-[11px] text-muted-foreground">{o.payment_method === "WALLET" ? "Dealkr wallet" : "Recorded by admin"}</span>}
+                  {Number(o.balance_due ?? 0) > 0 && !o.balance_paid_at && <span className="block text-[11px] font-medium text-amber-700">Balance due {formatMoney(Number(o.balance_due))}</span>}</TableCell>
                 <TableCell><OrderStatusBadge status={o.status} /></TableCell>
                 <TableCell className="text-xs text-muted-foreground">
                   {o.fulfilment_type === "PICKUP" && o.pickup_at ? <span className="flex items-center gap-1"><Store className="h-3 w-3" />Pickup {new Date(o.pickup_at).toLocaleString("en-IN", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" })}</span>
@@ -145,6 +148,14 @@ export function OrdersTab({ initialStatus = "" }: { initialStatus?: string }) {
                   <Button size="sm" variant="ghost" onClick={() => setPacking(o)}>Packing</Button>
                 </TableCell>
               </TableRow>
+              {Number(o.balance_due ?? 0) > 0 && !o.balance_paid_at && ["DISPATCHED", "DELIVERED"].includes(o.status) && (
+                <TableRow className="hover:bg-transparent">
+                  <TableCell colSpan={9} className="py-2">
+                    <BalanceReminder kind="b2b" orderId={o.id} balanceDue={o.balance_due} reminderCount={o.balance_reminder_count} lastReminderAt={o.last_balance_reminder_at} />
+                  </TableCell>
+                </TableRow>
+              )}
+              </Fragment>
             ))}
         </TableBody>
       </Table>

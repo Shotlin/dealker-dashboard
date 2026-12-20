@@ -9,6 +9,7 @@ import {
   SheetHeader,
   SheetTitle,
 } from "@/components/ui/sheet"
+import { BalanceReminder } from "@/components/orders/BalanceReminder"
 import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
 import { Separator } from "@/components/ui/separator"
@@ -660,6 +661,16 @@ export function OrderDetailDrawer({ orderId, open, onClose }: OrderDetailDrawerP
                     (it doesn't subtract again from Total — the coupon
                     portion is already reflected in Discount), so it's shown
                     as a callout rather than a line in the running sum. */}
+                {order.payment_plan === "PARTIAL" && order.payment_status === "PARTIALLY_PAID" && !["CANCELLED", "REFUNDED"].includes(order.status) && (
+                  <BalanceReminder
+                    kind="b2c"
+                    orderId={order.id}
+                    balanceDue={order.amount_due}
+                    reminderCount={order.balance_reminder_count}
+                    lastReminderAt={order.last_balance_reminder_at}
+                  />
+                )}
+
                 <div>
                   <h4 className="text-sm font-semibold mb-2 flex items-center gap-1.5">
                     <CreditCard className="h-4 w-4 text-muted-foreground" />
