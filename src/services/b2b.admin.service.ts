@@ -1,5 +1,5 @@
 import api from "@/lib/api"
-import type { B2bOrder, B2bRequirement, B2bRequirementDetail, B2bSettings, B2bStats, DemandInsights } from "@/types/b2b.admin.types"
+import type { B2bOrder, B2bOrderFull, B2bRequirement, B2bRequirementDetail, B2bSettings, B2bStats, DemandInsights } from "@/types/b2b.admin.types"
 
 const clean = (p: Record<string, unknown>) =>
   Object.fromEntries(Object.entries(p).filter(([, v]) => v !== "" && v !== undefined && v !== null && v !== "all"))
@@ -13,6 +13,9 @@ export const b2bAdminApi = {
   requirement: (id: string) => api.get<{ data: B2bRequirementDetail }>(`/admin/b2b/requirements/${id}`).then((r) => r.data.data),
   cancel: (id: string, reason: string) => api.post(`/admin/b2b/requirements/${id}/cancel`, { reason }).then(() => undefined),
   orders: (p: Record<string, unknown>) => api.get<Paged<B2bOrder>>("/admin/b2b/orders", { params: clean(p) }).then((r) => r.data),
+  order: (id: string) => api.get<{ data: B2bOrderFull }>(`/admin/b2b/orders/${id}`).then((r) => r.data.data),
+  remindBalance: (id: string) => api.post(`/admin/b2b/orders/${id}/remind-balance`).then(() => undefined),
+  invoice: (id: string, download = false) => api.get(`/admin/b2b/orders/${id}/invoice`, { params: download ? { download: 1 } : undefined, responseType: "blob" }).then((r) => r.data as Blob),
   resolve: (id: string, body: { decision: "RELEASE" | "REFUND" | "PARTIAL"; releaseQuantity?: number; note?: string }) =>
     api.post(`/admin/b2b/orders/${id}/resolve`, body).then(() => undefined),
   vendors: () => api.get<{ data: { id: string; name: string }[] }>("/admin/b2b/vendors").then((r) => r.data.data),

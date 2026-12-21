@@ -1,6 +1,7 @@
 "use client"
 
 import { Fragment, useState } from "react"
+import { useRouter } from "next/navigation"
 import { Search, Store, Truck } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Card } from "@/components/ui/card"
@@ -99,6 +100,7 @@ export function OrdersTab({ initialStatus = "" }: { initialStatus?: string }) {
   const [resolving, setResolving] = useState<B2bOrder | null>(null)
   const [packing, setPacking] = useState<B2bOrder | null>(null)
   const q = useDebounce(search, 300)
+  const router = useRouter()
   const { data, isLoading } = useB2bOrders({ status, search: q, page })
   const rows = data?.data ?? []
   const total = data?.pagination.total ?? 0
@@ -129,7 +131,7 @@ export function OrdersTab({ initialStatus = "" }: { initialStatus?: string }) {
             : rows.length === 0 ? <TableRow><TableCell colSpan={9} className="h-40 text-center text-muted-foreground">No B2B orders match.</TableCell></TableRow>
             : rows.map((o) => (
               <Fragment key={o.id}>
-              <TableRow>
+              <TableRow className="cursor-pointer" onClick={() => router.push(`/orders/b2b/${o.id}`)}>
                 <TableCell>
                   <p className="text-sm font-medium">{o.order_number}</p>
                   <p className="max-w-[170px] truncate text-xs text-muted-foreground">{o.product_name}</p>
@@ -146,7 +148,7 @@ export function OrdersTab({ initialStatus = "" }: { initialStatus?: string }) {
                     : o.awb ? <span className="flex items-center gap-1"><Truck className="h-3 w-3" />{o.courier_name}<br />{o.awb}</span> : "—"}
                   {o.dispatched_at && <span className="block">Sent {dateShort(o.dispatched_at)}</span>}
                 </TableCell>
-                <TableCell className="space-y-1">
+                <TableCell className="space-y-1" onClick={(e) => e.stopPropagation()}>
                   {o.status === "DISPUTED" && <Button size="sm" variant="outline" onClick={() => setResolving(o)}>Resolve</Button>}
                   <Button size="sm" variant="ghost" onClick={() => setPacking(o)}>Packing</Button>
                 </TableCell>

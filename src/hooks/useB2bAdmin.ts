@@ -14,6 +14,8 @@ export const useB2bRequirement = (id: string | null) =>
   useQuery({ queryKey: ["b2b", "requirement", id], queryFn: () => b2bAdminApi.requirement(id as string), enabled: Boolean(id) })
 export const useB2bOrders = (p: Record<string, unknown>) =>
   useQuery({ queryKey: ["b2b", "orders", p], queryFn: () => b2bAdminApi.orders(p), placeholderData: keepPreviousData })
+export const useB2bOrder = (id: string | null) =>
+  useQuery({ queryKey: ["b2b", "order", id], queryFn: () => b2bAdminApi.order(id as string), enabled: Boolean(id), refetchInterval: 30_000 })
 export const useB2bVendors = () => useQuery({ queryKey: ["b2b", "vendors"], queryFn: b2bAdminApi.vendors, staleTime: 120_000 })
 export const useB2bSettings = () => useQuery({ queryKey: ["b2b", "settings"], queryFn: b2bAdminApi.settings })
 

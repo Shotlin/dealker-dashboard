@@ -41,8 +41,23 @@ export interface B2bOrder {
   fulfilment_type?: "DELIVERY" | "PICKUP"; pickup_at?: string | null; pickup_note?: string | null; payment_method?: string | null; cancel_reason?: string | null
   thumbnail_url?: string | null
   /** Partial payment: what the buyer still owes the seller (NUMERIC → may arrive as a string) and the reminder trail. */
-  balance_due?: number | string | null; balance_paid_at?: string | null
+  balance_due?: number | string | null; balance_paid_at?: string | null; advance_amount?: number | string | null
   balance_reminder_count?: number; last_balance_reminder_at?: string | null
+}
+
+/** GET /admin/b2b/orders/:id — one vendor-to-vendor order with everything the admin needs to run it. */
+export interface B2bOrderDeviceRow {
+  unit_no: number; status: string; score: number | null; defects: number | null; battery_health: number | null
+  imei: string | null; unit_price: number; product_name?: string; chips?: unknown; qc_photos?: string[] | null
+}
+export interface B2bOrderFull {
+  order: B2bOrder & Record<string, unknown>
+  requirement: B2bRequirement & Record<string, unknown>
+  seller: { name?: string; phone?: string; city?: string; pincode?: string; address?: string }
+  buyer: { name?: string; phone?: string }
+  devices: B2bOrderDeviceRow[]
+  payment: { amount: number; method: string; reference: string; status: string; paid_at: string } | null
+  events: { type: string; actor_label: string | null; note: string | null; created_at: string }[]
 }
 
 export interface B2bEvent { type: string; actor_label: string | null; note: string | null; order_id: string | null; created_at: string }
