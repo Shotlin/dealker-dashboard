@@ -97,6 +97,7 @@ export function DisputeCard({ dispute: d, showHeader = true }: { dispute: Disput
             {d.is_open ? "Open" : "Closed"}
           </span>
           {d.step && <StepBadge step={d.step} />}
+          {Boolean(d.unread) && <span className="rounded-full bg-blue-600 px-2 py-0.5 text-[11px] font-semibold text-white">{d.unread} new message{d.unread === 1 ? "" : "s"}</span>}
           <span className="ml-auto text-xs text-muted-foreground">{formatDateTime(d.raised_at)}{d.amount ? ` · ${formatMoney(d.amount)}` : ""}</span>
         </div>
       )}

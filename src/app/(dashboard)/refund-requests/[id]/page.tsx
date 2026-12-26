@@ -74,6 +74,16 @@ export default function RefundCasePage({ params }: { params: { id: string } }) {
     </div>
   )
 
+  // The dashboard can be online before the server is updated. On the old server "approve" sends money at once,
+  // so no buttons are shown until the new steps are there.
+  if (!c.flow) return (
+    <div className="mx-auto max-w-xl py-20 text-center">
+      <p className="text-lg font-semibold">The server needs its update first</p>
+      <p className="mb-4 text-sm text-muted-foreground">This page works after the newest backend is deployed. No refund was changed.</p>
+      <Button asChild><Link href="/disputes">Back to disputes</Link></Button>
+    </div>
+  )
+
   const r = c.request
   const items = c.products.filter((p) => p.disputed)
   return (

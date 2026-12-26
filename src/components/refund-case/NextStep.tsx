@@ -2,7 +2,7 @@
 
 import { useState } from "react"
 import { Ban, Check, IndianRupee, PackageCheck, RefreshCw, Truck } from "lucide-react"
-import { PickupBlock } from "@/components/order-page/ReturnJourneyPanel"
+import { PickupBlock, QcBlock } from "@/components/order-page/ReturnJourneyPanel"
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { Input } from "@/components/ui/input"
@@ -15,7 +15,7 @@ import type { RefundCase } from "@/types/refund-case.types"
 import { MoneyChoice, firstMoney, moneyBody, moneyReady } from "./MoneyChoice"
 import { fmtDateTime, inr } from "./meta"
 
-type Ask = "approve" | "refund" | "noReturn" | "reject" | "received" | "pickup"
+type Ask = "approve" | "refund" | "noReturn" | "reject" | "received" | "pickup" | "lower"
 const PART = { GATEWAY: "Original payment (Razorpay)", WALLET: "Dealkr wallet", UPI: "UPI, paid by you" }
 
 /** One box: what happens now, and the one button that moves the return on. */
@@ -45,6 +45,7 @@ export function NextStep({ c }: { c: RefundCase }) {
   const link = (label: string, onClick: () => void, icon?: React.ReactNode) => <Button key={label} variant="outline" onClick={onClick}>{icon}{label}</Button>
   const reject = link("Reject", () => open("reject"), <Ban className="mr-1.5 h-4 w-4" />)
   const noReturn = link("Refund without return", () => open("noReturn"))
+  const lower = link("Refund less", () => open("lower"))
   const approve = <Button onClick={() => open("approve")}><Check className="mr-1.5 h-4 w-4" />{back ? `Approve and refund ${inr(f.money.amount)}` : "Approve return"}</Button>
 
   switch (f.step) {
@@ -78,7 +79,7 @@ export function NextStep({ c }: { c: RefundCase }) {
       body = `“${f.problem}”`
       tone = "border-red-300 bg-red-50"
       main = <Button onClick={() => open("refund")}><IndianRupee className="mr-1.5 h-4 w-4" />Refund anyway</Button>
-      more.push(reject)
+      more.push(reject, lower)
       break
     case "REFUNDING":
       title = upi ? `Pay ${inr(upi.amount)} by UPI to ${r.upi_id}` : failed ? "The refund could not be sent yet" : "The refund is being sent"
@@ -108,7 +109,17 @@ export function NextStep({ c }: { c: RefundCase }) {
       tone = "border-slate-200 bg-slate-50"
   }
 
-  const asks: Record<Exclude<Ask, "pickup">, { title: string; text: string; ok: string; ready: boolean; run: () => void; red?: boolean }> = {
+  // A lower price was sent to the customer: nothing can be refunded before they answer.
+  const asked = f.money.asked
+  if (asked && ["APPROVED", "PICKUP", "RECEIVED", "PROBLEM"].includes(f.step)) {
+    title = asked.status === "PROPOSED" ? `Waiting for the customer to accept ${inr(asked.price)}` : "The customer has a question about the new price"
+    body = asked.status === "PROPOSED" ? "The refund can be sent after they accept it in the app." : "Answer in the customer chat below. They can then accept it in the app."
+    tone = "border-amber-300 bg-amber-50"
+    main = null
+    more.splice(0, more.length, reject, link("Change the price", () => open("lower")))
+  }
+
+  const asks: Record<Exclude<Ask, "pickup" | "lower">, { title: string; text: string; ok: string; ready: boolean; run: () => void; red?: boolean }> = {
     approve: {
       title: back ? "Approve and send the refund" : "Approve this return",
       text: back ? "The item is already back, so the money goes out now." : "No money is sent now. The seller is told to collect the item. The refund starts when it is back.",
@@ -133,7 +144,7 @@ export function NextStep({ c }: { c: RefundCase }) {
       ok: "Yes, it is received", ready: true, run: () => move.setStatus.mutate({ status: "RECEIVED" }, { onSuccess: close }),
     },
   }
-  const a = ask && ask !== "pickup" ? asks[ask] : null
+  const a = ask && ask !== "pickup" && ask !== "lower" ? asks[ask] : null
 
   return (
     <section className={cn("rounded-xl border-2 p-5", tone)} data-testid="next-step">
@@ -144,6 +155,7 @@ export function NextStep({ c }: { c: RefundCase }) {
           {f.step === "PICKUP" && f.pickup && (
             <p className="mt-1 text-sm">{[f.pickup.courier, f.pickup.awb].filter(Boolean).join(" · ")}{f.pickup.tracking_url && <a className="ml-2 text-primary underline" href={f.pickup.tracking_url} target="_blank" rel="noreferrer">Track</a>}</p>
           )}
+          {f.waiting && f.step !== "RECEIVED" && !asked && <p className="mt-1 text-sm font-medium text-red-700">{f.waiting}</p>}
           {f.no_return_reason && <p className="mt-1 text-sm">Refunded without the item coming back: {f.no_return_reason}</p>}
         </div>
         <div className="flex flex-wrap items-center gap-2">{more}{main}</div>
@@ -152,7 +164,7 @@ export function NextStep({ c }: { c: RefundCase }) {
         <ul className="mt-3 space-y-1 border-t pt-3 text-sm">
           {f.parts.map((p) => (
             <li key={p.kind} className="flex flex-wrap justify-between gap-2">
-              <span>{PART[p.kind]}{p.reference ? <span className="ml-2 text-xs text-muted-foreground">{p.reference}</span> : null}</span>
+              <span>{PART[p.kind]}{p.reference ? <span className="ml-2 text-xs text-muted-foreground">{p.reference}</span> : null}{p.status !== "DONE" && p.kind !== "UPI" && p.last_error ? <span className="ml-2 text-xs text-red-700">{p.last_error}</span> : null}</span>
               <span className="tabular-nums"><b>{inr(p.amount)}</b> · {p.status === "DONE" ? "sent" : p.kind === "UPI" ? "waiting for you" : p.last_error ? "not sent yet" : "sending"}</span>
             </li>
           ))}
@@ -189,6 +201,13 @@ export function NextStep({ c }: { c: RefundCase }) {
             <Button variant="outline" onClick={() => setUpiAsk(false)}>Go back</Button>
             <Button disabled={act.upiPaid.isPending} onClick={() => act.upiPaid.mutate(utr.trim(), { onSettled: () => setUpiAsk(false), onSuccess: () => setUtr("") })}>Yes, it is paid</Button>
           </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog open={ask === "lower"} onOpenChange={(o) => !o && close()}>
+        <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-2xl">
+          <DialogHeader><DialogTitle>Refund less than {inr(r.claimed_amount)}</DialogTitle><DialogDescription>Say what is wrong and enter the lower price. The customer must accept it in the app first.</DialogDescription></DialogHeader>
+          {journey.data && <QcBlock refundId={r.id} journey={journey.data} open originalPrice={r.claimed_amount} />}
         </DialogContent>
       </Dialog>
 

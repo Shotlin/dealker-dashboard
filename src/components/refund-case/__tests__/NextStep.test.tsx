@@ -6,7 +6,7 @@ const m = { approve: vi.fn(), refund: vi.fn(), retry: vi.fn(), upiPaid: vi.fn(),
 const mut = (mutate: unknown) => ({ mutate, isPending: false })
 vi.mock("@/hooks/useRefundRequests", () => ({ useReturnActions: () => ({ approve: mut(m.approve), refund: mut(m.refund), retry: mut(m.retry), upiPaid: mut(m.upiPaid), reject: mut(m.reject) }) }))
 vi.mock("@/hooks/useReturnJourney", () => ({ useReturnJourney: () => ({ data: undefined }), useReturnJourneyActions: () => ({ setStatus: mut(m.setStatus) }) }))
-vi.mock("@/components/order-page/ReturnJourneyPanel", () => ({ PickupBlock: () => null }))
+vi.mock("@/components/order-page/ReturnJourneyPanel", () => ({ PickupBlock: () => null, QcBlock: () => null }))
 
 import { NextStep } from "../NextStep"
 import { moneyWays } from "../MoneyChoice"
@@ -71,6 +71,18 @@ describe("NextStep", () => {
     expect(screen.getByText(/Another phone was in the box/)).toBeTruthy()
     expect(screen.getByRole("button", { name: "Refund anyway" })).toBeTruthy()
     expect(screen.getByRole("button", { name: "Reject" })).toBeTruthy()
+  })
+
+  it("a lower price that is not accepted yet: no refund button", () => {
+    render(<NextStep c={make({ step: "RECEIVED", team_approved: true, money: { amount: 1200, online: 0, other: 1200, asked: { status: "PROPOSED", price: 900 } } })} />)
+    expect(screen.getByText("Waiting for the customer to accept ₹900")).toBeTruthy()
+    expect(screen.queryByRole("button", { name: /refund now/i })).toBeNull()
+  })
+
+  it("an accepted lower price is what the button sends", () => {
+    render(<NextStep c={make({ step: "RECEIVED", team_approved: true, money: { amount: 900, online: 0, other: 900 } })} />)
+    fireEvent.click(screen.getByRole("button", { name: "Send refund now" }))
+    expect(screen.getByRole("button", { name: "Send ₹900" })).toBeTruthy()
   })
 
   it("UPI by hand: asks for the reference number and confirms", () => {

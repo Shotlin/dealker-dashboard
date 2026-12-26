@@ -52,7 +52,7 @@ function RefundCard({ r, orderId }: { r: Refund; orderId: string }) {
         <span className={cn("inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-medium", st.cls)}><st.icon className="h-3.5 w-3.5" />{st.label}</span>
       </div>
 
-      {caseQ.data && <ReturnSteps step={caseQ.data.flow.step} />}
+      {caseQ.data?.flow && <ReturnSteps step={caseQ.data.flow.step} />}
 
       <div className="rounded-lg bg-muted/50 p-3 text-sm">
         <p className="text-xs font-medium text-muted-foreground">Why the customer wants to return it</p>

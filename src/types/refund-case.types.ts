@@ -99,7 +99,8 @@ export interface ReturnFlow {
   no_return_reason: string | null
   auto_refund_at: string | null
   /** online = can go back through Razorpay, other = cash or wallet */
-  money: { amount: number; online: number; other: number }
+  /** asked = a lower price the customer has not accepted yet */
+  money: { amount: number; online: number; other: number; asked?: { status: "PROPOSED" | "CLARIFICATION"; price: number | null } | null }
   parts: { kind: "GATEWAY" | "WALLET" | "UPI"; amount: number; status: string; reference: string | null; last_error: string | null; done_at: string | null }[]
 }
 
