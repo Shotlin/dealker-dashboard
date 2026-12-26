@@ -17,6 +17,7 @@ import { InvoicePanel } from "@/components/invoices/InvoicePanel"
 import { useQuery } from "@tanstack/react-query"
 import { listingsApi } from "@/services/listings.service"
 import { DeviceQcTable } from "@/components/qc/DeviceQcTable"
+import { AddToExchangeProgramme, ExchangeSwitch } from "./ExchangeSwitch"
 import { ListingVideos } from "./ListingVideos"
 import { ApprovalBadge, CONDITION_META, ConditionBadge, OwnerBadge } from "./badges"
 
@@ -119,6 +120,16 @@ export function ListingDetailSheet({ id, onClose }: { id: string | null; onClose
                     <Fact label="Serial number (private)" value={l.serial_number} />
                     <Fact label="IMEI (private)" value={l.imei} />
                   </dl>
+                </section>
+
+                <Separator />
+                <section>
+                  <h3 className="mb-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground">Exchange offer</h3>
+                  <div className="flex items-start justify-between gap-4">
+                    <p className="text-sm text-muted-foreground">Customers near the seller can give an old device for a lower price. The seller can turn this on or off too; the last change counts.</p>
+                    <ExchangeSwitch row={l} note={false} />
+                  </div>
+                  {l.exchange_enabled && l.category_exchange_enabled && !l.exchange_has_programme && <AddToExchangeProgramme row={l} />}
                 </section>
 
                 <Separator />

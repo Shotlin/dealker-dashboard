@@ -30,6 +30,12 @@ export interface ListingCard {
   qc_status: QcStatus
   qc_score: number | null
   merch_section: SectionKey | null
+  /** Exchange (trade-in) switch of the product — the vendor and the admin turn the same switch. */
+  exchange_enabled: boolean
+  /** The category allows exchange (Categories page). Off = no exchange on any product in it. */
+  category_exchange_enabled: boolean | null
+  /** An active exchange programme covers the product. Without one customers see no exchange offer. */
+  exchange_has_programme: boolean
   sell_b2c: boolean
   sell_b2b: boolean
   /** Wholesale channel (present when the listing is sold B2B). */
@@ -56,6 +62,12 @@ export interface ListingDetail {
   battery_health: number | null
   serial_number: string | null
   imei: string | null
+  /** Exchange (trade-in) switch of the product — the vendor and the admin turn the same switch. */
+  exchange_enabled: boolean
+  /** The category allows exchange (Categories page). Off = no exchange on any product in it. */
+  category_exchange_enabled: boolean | null
+  /** An active exchange programme covers the product. Without one customers see no exchange offer. */
+  exchange_has_programme: boolean
   has_invoice: boolean
   /** Signed link to the listing-level purchase invoice (NEW devices). */
   invoice_url?: string | null
@@ -117,6 +129,7 @@ export interface ListingInput {
   partialAdminLocked?: boolean
   nationwide?: boolean
   localDelivery?: boolean
+  exchangeEnabled?: boolean
 }
 
 export interface ListingStats {
@@ -145,6 +158,7 @@ export interface ListingFilters {
   channel?: string
   stock?: string
   status?: string
+  exchange?: string
   search?: string
   sort?: string
   page?: number

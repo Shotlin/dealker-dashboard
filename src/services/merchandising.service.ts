@@ -39,7 +39,7 @@ export interface SectionRow {
   qc_status: string
 }
 
-export type BulkAction = "APPROVE" | "PAUSE" | "RESUME" | "DELETE"
+export type BulkAction = "APPROVE" | "PAUSE" | "RESUME" | "DELETE" | "EXCHANGE_ON" | "EXCHANGE_OFF"
 
 export const merchApi = {
   overview: () => api.get<ApiResponse<SectionOverview>>("/admin/merchandising/overview").then((r) => r.data.data),

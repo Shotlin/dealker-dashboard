@@ -3,7 +3,7 @@
 import { Suspense, useState } from "react"
 import Link from "next/link"
 import { useRouter, useSearchParams } from "next/navigation"
-import { CheckCircle2, Copy, FolderInput, ImageOff, MoreHorizontal, Package, Pause, Play, Plus, Search, Trash2 } from "lucide-react"
+import { CheckCircle2, Copy, FolderInput, ImageOff, MoreHorizontal, Package, Pause, Play, Plus, Repeat, Search, Trash2 } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Card } from "@/components/ui/card"
 import { Checkbox } from "@/components/ui/checkbox"
@@ -16,6 +16,7 @@ import { QcBadge } from "@/components/qc/QcBadge"
 import { MoveSectionDialog } from "@/components/merch/MoveSectionDialog"
 import { SectionBadge } from "@/components/merch/SectionBadge"
 import { ApprovalBadge, ConditionBadge, OwnerBadge, StockCell } from "@/components/listings/badges"
+import { ExchangeSwitch } from "@/components/listings/ExchangeSwitch"
 import { ListingDetailSheet } from "@/components/listings/ListingDetailSheet"
 import { useCategories } from "@/hooks/useCategories"
 import { useDebounce } from "@/hooks/useDebounce"
@@ -59,7 +60,7 @@ function ProductsInner() {
   const page = filters.page ?? 1
   const toggle = (id: string) => setPicked((p) => (p.includes(id) ? p.filter((x) => x !== id) : [...p, id]))
   const allOn = rows.length > 0 && rows.every((r) => picked.includes(r.id))
-  const bulk = (action: "APPROVE" | "PAUSE" | "RESUME" | "DELETE") => {
+  const bulk = (action: "APPROVE" | "PAUSE" | "RESUME" | "DELETE" | "EXCHANGE_ON" | "EXCHANGE_OFF") => {
     if (action === "DELETE" && !confirm(`Delete ${picked.length} product${picked.length === 1 ? "" : "s"}?`)) return
     merch.bulk.mutate({ ids: picked, action }, { onSuccess: () => setPicked([]) })
   }
@@ -159,6 +160,14 @@ function ProductsInner() {
               <SelectItem value="QC_FAILED">QC failed</SelectItem>
             </SelectContent>
           </Select>
+          <Select value={filters.exchange || ALL} onValueChange={(v) => set({ exchange: v === ALL ? "" : v })}>
+            <SelectTrigger className="lg:w-[150px]"><SelectValue placeholder="Exchange" /></SelectTrigger>
+            <SelectContent>
+              <SelectItem value={ALL}>Exchange: any</SelectItem>
+              <SelectItem value="on">Exchange on</SelectItem>
+              <SelectItem value="off">Exchange off</SelectItem>
+            </SelectContent>
+          </Select>
           <Select value={filters.sort || "newest"} onValueChange={(v) => setFilters((f) => ({ ...f, sort: v }))}>
             <SelectTrigger className="lg:w-[140px]"><SelectValue /></SelectTrigger>
             <SelectContent>
@@ -178,6 +187,8 @@ function ProductsInner() {
             <Button size="sm" variant="outline" disabled={merch.bulk.isPending} onClick={() => bulk("APPROVE")}><CheckCircle2 className="mr-1.5 h-4 w-4" />Approve</Button>
             <Button size="sm" variant="outline" disabled={merch.bulk.isPending} onClick={() => bulk("PAUSE")}><Pause className="mr-1.5 h-4 w-4" />Disable</Button>
             <Button size="sm" variant="outline" disabled={merch.bulk.isPending} onClick={() => bulk("RESUME")}><Play className="mr-1.5 h-4 w-4" />Enable</Button>
+            <Button size="sm" variant="outline" disabled={merch.bulk.isPending} onClick={() => bulk("EXCHANGE_ON")}><Repeat className="mr-1.5 h-4 w-4" />Exchange on</Button>
+            <Button size="sm" variant="outline" disabled={merch.bulk.isPending} onClick={() => bulk("EXCHANGE_OFF")}><Repeat className="mr-1.5 h-4 w-4" />Exchange off</Button>
             <Button size="sm" variant="outline" onClick={() => setMoving(true)}><FolderInput className="mr-1.5 h-4 w-4" />Move to section</Button>
             <Button size="sm" variant="outline" className="text-destructive" disabled={merch.bulk.isPending} onClick={() => bulk("DELETE")}><Trash2 className="mr-1.5 h-4 w-4" />Delete</Button>
             <Button size="sm" variant="ghost" className="ml-auto" onClick={() => setPicked([])}>Clear</Button>
@@ -194,6 +205,7 @@ function ProductsInner() {
               <TableHead>Stock</TableHead>
               <TableHead>Review</TableHead>
               <TableHead>QC</TableHead>
+              <TableHead>Exchange</TableHead>
               <TableHead>Section</TableHead>
               <TableHead className="w-10" />
             </TableRow>
@@ -201,10 +213,10 @@ function ProductsInner() {
           <TableBody>
             {list.isLoading ? (
               Array.from({ length: 8 }).map((_, i) => (
-                <TableRow key={i}><TableCell colSpan={10}><Skeleton className="h-12 w-full" /></TableCell></TableRow>
+                <TableRow key={i}><TableCell colSpan={11}><Skeleton className="h-12 w-full" /></TableCell></TableRow>
               ))
             ) : rows.length === 0 ? (
-              <TableRow><TableCell colSpan={10} className="h-48 text-center text-muted-foreground">
+              <TableRow><TableCell colSpan={11} className="h-48 text-center text-muted-foreground">
                 <Package className="mx-auto mb-2 h-8 w-8 opacity-40" />No products match these filters.
               </TableCell></TableRow>
             ) : rows.map((r) => (
@@ -236,6 +248,7 @@ function ProductsInner() {
                 <TableCell><StockCell stock={r.stock} status={r.listing_status} /></TableCell>
                 <TableCell><ApprovalBadge status={r.approval_status} /></TableCell>
                 <TableCell><QcBadge status={r.qc_status} score={r.qc_score} /></TableCell>
+                <TableCell onClick={(e) => e.stopPropagation()}><ExchangeSwitch row={r} /></TableCell>
                 <TableCell><SectionBadge section={r.merch_section} /></TableCell>
                 <TableCell onClick={(e) => e.stopPropagation()}>
                   <DropdownMenu>

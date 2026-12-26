@@ -34,6 +34,11 @@ export function useListingActions() {
     approve: useMutation({ mutationFn: (id: string) => listingsApi.approve(id), onSuccess: done("Listing approved and live"), onError: (e) => toast.error(errMsg(e)) }),
     reject: useMutation({ mutationFn: ({ id, reason }: { id: string; reason: string }) => listingsApi.reject(id, reason), onSuccess: done("Listing sent back to the seller"), onError: (e) => toast.error(errMsg(e)) }),
     setStatus: useMutation({ mutationFn: ({ id, status }: { id: string; status: "ACTIVE" | "PAUSED" }) => listingsApi.setStatus(id, status), onSuccess: done("Listing updated"), onError: (e) => toast.error(errMsg(e)) }),
+    setExchange: useMutation({
+      mutationFn: ({ id, on }: { id: string; on: boolean }) => listingsApi.update(id, { exchangeEnabled: on }),
+      onSuccess: (_r, v) => { refresh(); toast.success(v.on ? "Exchange turned on" : "Exchange turned off") },
+      onError: (e) => toast.error(errMsg(e)),
+    }),
     remove: useMutation({ mutationFn: (id: string) => listingsApi.remove(id), onSuccess: done("Listing deleted"), onError: (e) => toast.error(errMsg(e)) }),
   }
 }

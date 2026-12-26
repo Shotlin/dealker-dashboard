@@ -2,8 +2,9 @@
 
 /** Sell & exchange settings: valuation rules, general limits and the accepted-device catalogue. */
 
-import { useEffect, useMemo, useState } from "react"
+import { Suspense, useEffect, useMemo, useState } from "react"
 import Link from "next/link"
+import { useSearchParams } from "next/navigation"
 import { ArrowLeft, Pencil, Plus, RotateCcw, Trash2 } from "lucide-react"
 import { PageHeader } from "@/components/shared/PageHeader"
 import { LoadingSkeleton } from "@/components/shared/LoadingSkeleton"
@@ -574,8 +575,15 @@ function ExchangeProgramsPanel() {
   )
 }
 
+const TABS = ["rules", "programs", "catalogue", "journey"]
+
 export default function SellSettingsPage() {
+  return <Suspense fallback={null}><SellSettings /></Suspense>
+}
+
+function SellSettings() {
   const { can } = usePermissions()
+  const asked = useSearchParams().get("tab") ?? ""
   return (
     <div className="space-y-5">
       <PageHeader title="Sell & Exchange settings" subtitle="Tune how devices are valued and which models customers can sell.">
@@ -584,7 +592,7 @@ export default function SellSettingsPage() {
       {!can("sell_requests.settings") ? (
         <p role="alert" className="rounded-lg border p-6 text-center text-sm text-muted-foreground">You need the “sell_requests.settings” permission to change these.</p>
       ) : (
-        <Tabs defaultValue="rules">
+        <Tabs defaultValue={TABS.includes(asked) ? asked : "rules"}>
           <TabsList><TabsTrigger value="rules">Valuation rules</TabsTrigger><TabsTrigger value="programs">Exchange programmes</TabsTrigger><TabsTrigger value="catalogue">Device catalogue</TabsTrigger><TabsTrigger value="journey">Selling journey</TabsTrigger></TabsList>
           <TabsContent value="rules"><RulesPanel /></TabsContent>
           <TabsContent value="programs"><ExchangeProgramsPanel /></TabsContent>
