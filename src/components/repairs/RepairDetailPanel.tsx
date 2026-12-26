@@ -20,6 +20,8 @@ import { PROBLEM_LABEL, repairsApi, type Repair, type RepairItem } from "@/servi
 import { AssignDialog, DiagnosisDialog, NoteDialog, PaymentDialog, QcDialog, QuoteDialog } from "./RepairDialogs"
 import { ChannelPill, RepairStatusBadge, fmtDate, fmtDay } from "./repair-ui"
 import { DelhiveryPanel } from "@/components/courier/DelhiveryPanel"
+import { PAYER_LABEL, TRIP_LABEL } from "@/services/repair-courier.service"
+import { ChargeActions, ChargeStatus } from "./CourierCharges"
 import { FulfilmentSection, OffersSection, OutForDeliveryDialog, PickupDialog, RatingSection, TrackingSection } from "./RepairMarketplace"
 
 const STAGES: Array<[string, string]> = [["INTAKE", "Intake"], ["DIAGNOSIS", "Diagnosis"], ["REPAIR_PROGRESS", "Repair progress"], ["FINAL_QC", "Final QC"], ["DELIVERY", "Delivery"], ["DISPUTE", "Dispute"]]
@@ -214,10 +216,22 @@ function RepairDetail({ id }: { id: string }) {
         </Section>
       )}
 
+      {(r.courierCharges?.pickup || r.courierCharges?.delivery) && (
+        <Section title="Pickup & delivery charges">
+          {[r.courierCharges.pickup, r.courierCharges.delivery].map((c) => c && (
+            <div key={c.id} className="flex flex-wrap items-center justify-between gap-2 text-sm">
+              <div className="min-w-0"><p>{TRIP_LABEL[c.leg]} · {PAYER_LABEL[c.payer]} pays{c.payer !== "COMPANY" && c.status !== "PLANNED" ? ` ${formatMoney(c.amount)}` : ""}</p>
+                <p className="text-xs text-muted-foreground">{c.courierCost != null ? `Courier cost ${formatMoney(c.courierCost)}` : "Courier cost not known yet"}{c.ruleName ? ` · Rule: ${c.ruleName}` : ""}</p></div>
+              <div className="flex items-center gap-2"><ChargeStatus c={c} />{finance && <ChargeActions c={c} />}</div>
+            </div>
+          ))}
+        </Section>
+      )}
+
       {r.money.approvedTotal > 0 && (
         <Section title="Payments" action={finance && !closed && <Button size="sm" variant="outline" className="h-7" onClick={() => setPay(true)}><Banknote /> Record</Button>}>
           <dl className="grid grid-cols-2 gap-x-6 sm:grid-cols-4">
-            {([["Total", r.money.approvedTotal], ["Paid", r.money.amountPaid], ["Due", r.money.amountDue], ["Advance needed", r.money.advanceRequired]] as const).map(([l, v]) => (
+            {([["Total", r.money.billTotal ?? r.money.approvedTotal], ["Paid", r.money.amountPaid], ["Due", r.money.amountDue], ["Advance needed", r.money.advanceRequired]] as const).map(([l, v]) => (
               <div key={l}><dt className="text-xs text-muted-foreground">{l}</dt><dd className={cn("font-semibold tabular-nums", l === "Due" && v > 0 && "text-amber-700")}>{formatMoney(v)}</dd></div>
             ))}
           </dl>

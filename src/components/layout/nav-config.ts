@@ -103,6 +103,7 @@ export const NAV_SECTIONS: NavSection[] = [
     items: [
       { label: "Repair Requests", href: "/repairs", icon: Wrench },
       { label: "Vendor Price Lists", href: "/repairs/services", icon: Tags },
+      { label: "Pickup & Delivery Charges", href: "/repairs/courier-charges", icon: Truck },
     ],
   },
   {
@@ -235,6 +236,7 @@ export const ROUTE_LABELS: Record<string, string> = {
   "request-radius": "Request Radius",
   auctions: "Auctions",
   repairs: "Repairs",
+  "courier-charges": "Pickup & Delivery Charges",
   "sell-requests": "Sell Requests",
   "exchange-requests": "Exchange Requests",
   ads: "Sponsored Ads",

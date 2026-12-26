@@ -5,6 +5,7 @@
 import api from "@/lib/api"
 import type { ApiResponse } from "@/types/api.types"
 import type { EvidenceMedia } from "@/services/sell-requests.service"
+import type { CourierCharge } from "@/services/repair-courier.service"
 
 export type RepairChannel = "B2C" | "B2B"
 export type RepairStatus =
@@ -71,6 +72,9 @@ export interface RepairMoney {
   refundable: number
   dueDate: string | null
   overdue: boolean
+  /** Pickup & delivery charge the customer owes on top of the repair price. */
+  courierCharge?: number
+  billTotal?: number
 }
 
 export interface RepairPayment { id: string; kind: PaymentKind; method: PaymentMethod; amount: number; reference: string | null; note: string | null; at: string }
@@ -116,6 +120,7 @@ export interface Repair {
   timeline: Array<{ kind: string; label: string; at: string; from: string | null; to: string | null }>
   media: Array<EvidenceMedia & { itemId?: string | null }>
   settlement?: { commissionPct: number; commission: number; vendorPayable: number } | null
+  courierCharges?: { pickup: CourierCharge | null; delivery: CourierCharge | null } | null
   /** Sales invoice issued for this repair, if any. */
   invoice?: { id: string; number: string; docType: string } | null
 }
@@ -181,7 +186,7 @@ export interface RepairSettings {
   diagnosticFee: number; advancePct: number; taxPct: number; platformCommissionPct: number
   defaultWarrantyDays: number; estimateValidityDays: number; slaInspectionHours: number; slaRepairHours: number
   maxB2cDevices: number; maxB2bDevices: number; maxImages: number; maxVideos: number; maxImageMb: number; maxVideoMb: number
-  marketplaceEnabled: boolean; autoQuoteEnabled: boolean; searchRadiusKm: number; offerWindowHours: number; maxOffers: number
+  marketplaceEnabled: boolean; autoQuoteEnabled: boolean; courierChargesEnabled: boolean; searchRadiusKm: number; offerWindowHours: number; maxOffers: number
 }
 
 export interface RepairServiceItem {
