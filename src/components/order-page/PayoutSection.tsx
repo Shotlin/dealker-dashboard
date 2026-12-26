@@ -17,6 +17,7 @@ import { day, dayTime, money } from "./helpers"
 const STATE_STYLE: Record<string, { cls: string; icon: React.ElementType }> = {
   WAITING_DELIVERY: { cls: "bg-slate-100 text-slate-700", icon: Hourglass },
   RETURN_WINDOW: { cls: "bg-amber-50 text-amber-800", icon: Clock },
+  RETURN_OPEN: { cls: "bg-amber-50 text-amber-800", icon: Undo2 },
   READY: { cls: "bg-blue-50 text-blue-700", icon: Banknote },
   PROCESSING: { cls: "bg-indigo-50 text-indigo-700", icon: Landmark },
   PAID: { cls: "bg-emerald-50 text-emerald-700", icon: Check },
@@ -41,7 +42,7 @@ function PayoutCard({ s, d }: { s: OverviewSeller; d: OrderOverview }) {
   const [reason, setReason] = useState("")
   const [utr, setUtr] = useState("")
   const m = s.money
-  const delivered = s.status === "DELIVERED" || ["RETURN_WINDOW", "READY", "PROCESSING", "PAID"].includes(p.state)
+  const delivered = s.status === "DELIVERED" || ["RETURN_WINDOW", "RETURN_OPEN", "READY", "PROCESSING", "PAID"].includes(p.state)
   const early = p.state === "RETURN_WINDOW"
   void d
 

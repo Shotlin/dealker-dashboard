@@ -6,7 +6,7 @@ export interface OverviewSeller {
   pickup: { shop: string | null; address: string; city: string | null }
   items: OverviewItem[]
   payout: {
-    state: "WAITING_DELIVERY" | "RETURN_WINDOW" | "READY" | "PROCESSING" | "PAID" | "ON_HOLD" | "REVERSED"; label: string; explanation: string; eligible_on: string | null; window_days: number
+    state: "WAITING_DELIVERY" | "RETURN_WINDOW" | "RETURN_OPEN" | "READY" | "PROCESSING" | "PAID" | "ON_HOLD" | "REVERSED"; label: string; explanation: string; eligible_on: string | null; window_days: number
     earns: number; vendor_balance: number
     hold: { reason: string; since: string; vendor_wide: boolean } | null
     payout: { id: string; number: string; status: string; amount: number; utr: string | null; paid_at: string | null; created_at: string } | null

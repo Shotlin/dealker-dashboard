@@ -1,7 +1,8 @@
 "use client"
 
+import Link from "next/link"
 import { useState } from "react"
-import { Check, Clock, PackageX, Plus, RotateCcw, ShieldCheck, Undo2, X } from "lucide-react"
+import { Clock, PackageX, Plus, RotateCcw, ShieldCheck, Undo2, X } from "lucide-react"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
@@ -13,8 +14,8 @@ import { Textarea } from "@/components/ui/textarea"
 import { cn } from "@/lib/utils"
 import { useOrderReturnActions } from "@/hooks/useOrderReturns"
 import { useReturnJourney } from "@/hooks/useReturnJourney"
-import { ReturnJourneyPanel } from "./ReturnJourneyPanel"
-import { ReturnHistory, ReturnStatus } from "./ReturnStages"
+import { ReturnSteps } from "@/components/refund-case/ReturnSteps"
+import { ReturnHistory } from "./ReturnStages"
 import { useRefundCase } from "@/hooks/useRefundCase"
 import type { OrderOverview } from "@/types/order-overview.types"
 import { day, money } from "./helpers"
@@ -22,18 +23,14 @@ import { day, money } from "./helpers"
 type Refund = OrderOverview["problems"]["refunds"][number]
 
 const STATE: Record<string, { label: string; cls: string; icon: React.ElementType; help: string }> = {
-  PENDING: { label: "Waiting for your decision", cls: "bg-amber-50 text-amber-800 border-amber-200", icon: Clock, help: "Nothing has been refunded yet." },
-  PROCESSING: { label: "Being processed", cls: "bg-amber-50 text-amber-800 border-amber-200", icon: Clock, help: "The refund is being processed." },
-  APPROVED: { label: "Approved — money returned", cls: "bg-emerald-50 text-emerald-800 border-emerald-200", icon: ShieldCheck, help: "The customer has been refunded." },
+  PENDING: { label: "Open", cls: "bg-amber-50 text-amber-800 border-amber-200", icon: Clock, help: "Nothing has been refunded yet." },
+  PROCESSING: { label: "Refund being sent", cls: "bg-amber-50 text-amber-800 border-amber-200", icon: Clock, help: "The refund is being processed." },
+  APPROVED: { label: "Money returned", cls: "bg-emerald-50 text-emerald-800 border-emerald-200", icon: ShieldCheck, help: "The customer has been refunded." },
   REJECTED: { label: "Declined", cls: "bg-slate-100 text-slate-700 border-slate-200", icon: X, help: "No money was returned." },
   CANCELLED: { label: "Cancelled", cls: "bg-slate-100 text-slate-700 border-slate-200", icon: X, help: "The customer withdrew this request." },
 }
 
 function RefundCard({ r, orderId }: { r: Refund; orderId: string }) {
-  const { approve, reject } = useOrderReturnActions()
-  const [mode, setMode] = useState<"approve" | "reject" | null>(null)
-  const [dest, setDest] = useState<"wallet" | "original">(r.refund_destination === "WALLET" ? "wallet" : "original")
-  const [note, setNote] = useState("")
   const st = STATE[r.status] ?? STATE.PENDING
   const open = ["PENDING", "PROCESSING"].includes(r.status)
   const approved = r.status === "APPROVED"
@@ -44,7 +41,6 @@ function RefundCard({ r, orderId }: { r: Refund; orderId: string }) {
   const refundNow = qc?.price_status === "ACCEPTED" && qc.revised_price != null ? qc.revised_price : r.computed_amount
   const stageProps = { status: r.status, createdAt: r.created_at, resolvedAt: r.resolved_at, refundedAt: r.refunded_at, amount: r.resolved_amount ?? refundNow,
     toWallet: r.refund_destination === "WALLET", declineNote: r.admin_notes, journey: journeyQ.data, timeline: caseQ.data?.timeline }
-  const priceBlocked = qc != null && (qc.price_status === "PROPOSED" || qc.price_status === "CLARIFICATION")
 
   return (
     <div className="space-y-4 rounded-xl border p-4">
@@ -56,7 +52,7 @@ function RefundCard({ r, orderId }: { r: Refund; orderId: string }) {
         <span className={cn("inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-medium", st.cls)}><st.icon className="h-3.5 w-3.5" />{st.label}</span>
       </div>
 
-      <ReturnStatus {...stageProps} />
+      {caseQ.data && <ReturnSteps step={caseQ.data.flow.step} />}
 
       <div className="rounded-lg bg-muted/50 p-3 text-sm">
         <p className="text-xs font-medium text-muted-foreground">Why the customer wants to return it</p>
@@ -84,59 +80,20 @@ function RefundCard({ r, orderId }: { r: Refund; orderId: string }) {
         <div className="rounded-lg border p-3">
           <p className="text-xs text-muted-foreground">Amount to refund</p>
           <p className="text-xl font-semibold tabular-nums">{money(r.resolved_amount ?? refundNow)}</p>
-          <p className="text-xs text-muted-foreground">{approved ? `Sent to ${r.refund_destination === "WALLET" ? "the customer’s Dealkr wallet (instantly)" : "the original payment method (5–7 working days)"}` : "Goes back to the customer once you approve."}</p>
+          <p className="text-xs text-muted-foreground">{approved ? `Sent to ${r.refund_destination === "WALLET" ? "the customer’s Dealkr wallet (instantly)" : "the original payment method (5–7 working days)"}` : "Sent to the customer after the item is back."}</p>
         </div>
         <div className="rounded-lg border p-3">
           <p className="text-xs text-muted-foreground">What the seller loses</p>
           <p className="text-xl font-semibold tabular-nums">{approved ? money(r.seller_reversal) : "—"}</p>
-          <p className="text-xs text-muted-foreground">{approved ? "Taken back from the seller’s balance (their sale minus Dealkr’s commission)." : "When approved, the seller’s earnings for these items are reversed."}</p>
+          <p className="text-xs text-muted-foreground">{approved ? "Taken back from the seller’s balance (their sale minus Dealkr’s commission)." : "After the refund the seller earns nothing from these items."}</p>
         </div>
       </div>
 
       <ReturnHistory {...stageProps} />
 
-      <ReturnJourneyPanel refundId={r.id} journey={journeyQ.data} open={open} originalPrice={r.computed_amount} />
-
       {r.admin_notes && <p className="rounded-lg bg-muted/50 p-3 text-sm"><span className="text-xs font-medium text-muted-foreground">Your team’s note: </span>{r.admin_notes}</p>}
 
-      {open && (
-        <div className="space-y-3 border-t pt-4">
-          {priceBlocked && <p className="rounded-lg bg-amber-50 p-3 text-sm text-amber-900">The refund can be approved once the customer accepts the revised price of {money(qc!.revised_price ?? 0)}.</p>}
-          {mode === null && (
-            <div className="flex flex-wrap gap-2">
-              <Button disabled={priceBlocked} onClick={() => setMode("approve")}><Check className="mr-1.5 h-4 w-4" />Approve & refund {money(refundNow)}</Button>
-              <Button variant="outline" className="text-red-600" onClick={() => setMode("reject")}><X className="mr-1.5 h-4 w-4" />Decline</Button>
-            </div>
-          )}
-          {mode === "approve" && (
-            <div className="space-y-3 rounded-lg bg-muted/40 p-4">
-              <p className="text-sm font-medium">Where should the {money(refundNow)} go?</p>
-              <RadioGroup value={dest} onValueChange={(v) => setDest(v as typeof dest)} className="space-y-2">
-                {([["wallet", "Dealkr wallet", "Instant. The customer can use it on their next order."], ["original", "Original payment method", "Back to the card / UPI they paid with. Takes 5–7 working days."]] as const).map(([v, t, d]) => (
-                  <Label key={v} htmlFor={`${r.id}-${v}`} className="flex cursor-pointer items-start gap-3 rounded-lg border bg-white p-3 font-normal has-[:checked]:border-primary">
-                    <RadioGroupItem id={`${r.id}-${v}`} value={v} className="mt-1" /><span><span className="block text-sm font-medium">{t}</span><span className="text-xs text-muted-foreground">{d}</span></span>
-                  </Label>
-                ))}
-              </RadioGroup>
-              <p className="text-xs text-muted-foreground">Approving also reverses the seller’s earnings for this return and marks the order as refunded. This can’t be undone.</p>
-              <div className="flex gap-2">
-                <Button disabled={approve.isPending} onClick={() => approve.mutate({ id: r.id, refundTo: dest })}>Confirm refund</Button>
-                <Button variant="ghost" onClick={() => setMode(null)}>Back</Button>
-              </div>
-            </div>
-          )}
-          {mode === "reject" && (
-            <div className="space-y-3 rounded-lg bg-muted/40 p-4">
-              <p className="text-sm font-medium">Why are you declining? The customer will see this.</p>
-              <Textarea rows={3} value={note} onChange={(e) => setNote(e.target.value)} placeholder="e.g. The return window of 7 days is over." />
-              <div className="flex gap-2">
-                <Button variant="destructive" disabled={!note.trim() || reject.isPending} onClick={() => reject.mutate({ id: r.id, adminNote: note })}>Decline request</Button>
-                <Button variant="ghost" onClick={() => setMode(null)}>Back</Button>
-              </div>
-            </div>
-          )}
-        </div>
-      )}
+      <Button asChild><Link href={`/refund-requests/${r.id}`}>{open ? "Open and talk" : "See the whole return"}</Link></Button>
     </div>
   )
 }
@@ -155,7 +112,7 @@ function StartReturnDialog({ d, open, onClose }: { d: OrderOverview; open: boole
       <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-lg">
         <DialogHeader>
           <DialogTitle>Start a return for this customer</DialogTitle>
-          <DialogDescription>Use this when the customer asked you by phone or chat. It appears below as “waiting for your decision”.</DialogDescription>
+          <DialogDescription>Use this when the customer asked you by phone or chat. It appears below as an open return.</DialogDescription>
         </DialogHeader>
         <div className="space-y-4">
           <RadioGroup value={scope} onValueChange={(v) => setScope(v as typeof scope)} className="grid grid-cols-2 gap-2">
@@ -208,7 +165,7 @@ export function ReturnsSection({ d }: { d: OrderOverview }) {
     <Card className={cn("shadow-none", pending > 0 && "border-amber-300")}>
       <CardHeader className="flex-row flex-wrap items-center justify-between gap-2 space-y-0 pb-3">
         <CardTitle className="flex items-center gap-2 text-base"><RotateCcw className="h-4 w-4" />Returns & refunds
-          {pending > 0 && <Badge className="bg-amber-100 text-amber-800 hover:bg-amber-100">{pending} need{pending === 1 ? "s" : ""} a decision</Badge>}
+          {pending > 0 && <Badge className="bg-amber-100 text-amber-800 hover:bg-amber-100">{pending} open</Badge>}
         </CardTitle>
         {canStart && <Button size="sm" variant="outline" onClick={() => setStarting(true)}><Plus className="mr-1.5 h-3.5 w-3.5" />Start a return</Button>}
       </CardHeader>

@@ -1,12 +1,13 @@
 "use client"
 
-import { useState } from "react"
+import { useEffect, useState } from "react"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { Download, ExternalLink, PackageCheck, RefreshCw, Truck, X } from "lucide-react"
 import { toast } from "sonner"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { courierApi, type CourierBooking, type CourierKind, type CourierLeg } from "@/services/courier.service"
+import { formatMoney } from "@/lib/utils"
 import { DelhiveryBadge } from "./DelhiveryBadge"
 
 const STATUS: Record<string, string> = {
@@ -31,6 +32,11 @@ export function DelhiveryPanel({ kind, orderId, leg, title = "Delhivery shipment
   const weight = typed ?? String(booking.data?.suggestedWeightGrams ?? "")
   const grams = Number(weight)
   const weightOk = grams >= 50 && grams <= 30000
+  const isBooked = !!booking.data?.booking && booking.data.booking.status !== "CANCELLED"
+  // Ask for the price once typing stops: Delhivery allows few price calls a minute.
+  const [priced, setPriced] = useState(0)
+  useEffect(() => { const t = setTimeout(() => setPriced(weightOk ? grams : 0), 500); return () => clearTimeout(t) }, [grams, weightOk])
+  const cost = useQuery({ queryKey: ["courier", "cost", kind, orderId, leg ?? "", priced], queryFn: () => courierApi.cost(kind, orderId, priced, leg), enabled: priced > 0 && booking.isSuccess && !isBooked, retry: false, staleTime: 300_000 })
   const done = (b: CourierBooking | null | undefined) => qc.setQueryData(key, { booking: b ?? null, suggestedWeightGrams: booking.data?.suggestedWeightGrams ?? null })
   const book = useMutation({ mutationFn: () => courierApi.book(kind, orderId, grams, leg), onSuccess: (b) => { done(b); toast.success(`Delhivery shipment created · AWB ${b.awb}`); onBooked?.(b) }, onError: (e) => toast.error(errText(e)) })
   const pickup = useMutation({ mutationFn: () => courierApi.pickup(kind, orderId, { leg, date: date || undefined }), onSuccess: (b) => { done(b); toast.success("Pickup requested") }, onError: (e) => toast.error(errText(e)) })
@@ -61,9 +67,14 @@ export function DelhiveryPanel({ kind, orderId, leg, title = "Delhivery shipment
           </div>
         )}
       </div>
+      {!live && priced > 0 && priced === grams && (
+        <p className="text-xs text-muted-foreground" aria-live="polite">
+          {cost.isFetching ? "Checking the Delhivery price…" : cost.data?.price ? <>Delhivery price: <b className="text-foreground">{formatMoney(cost.data.price)}</b> incl. GST</> : cost.data ? `Price not available: ${cost.data.reason}` : null}
+        </p>
+      )}
       {live && b && (
         <>
-          <p className="text-sm"><b>{STATUS[b.status] ?? b.status}</b> · AWB <span className="font-mono">{b.awb}</span>{b.providerStatus ? ` · ${b.providerStatus}` : ""}</p>
+          <p className="text-sm"><b>{STATUS[b.status] ?? b.status}</b> · AWB <span className="font-mono">{b.awb}</span>{b.providerStatus ? ` · ${b.providerStatus}` : ""}{b.courierCost != null ? ` · Courier cost ${formatMoney(b.courierCost)}` : ""}</p>
           <div className="flex flex-wrap items-center gap-2">
             <Button size="sm" variant="outline" className="h-8" disabled={label.isPending} onClick={() => label.mutate()}><Download /> {b.labelDownloaded ? "Download label again" : "Download label"}</Button>
             {b.needsPickupRequest && !b.pickupRequested && (

@@ -122,4 +122,6 @@ export interface FeePreviewInput {
   subtotal: number
   distanceKm?: number
   shopId?: string
+  /** Delhivery's price, used in place of the distance formula. */
+  courierPrice?: number
 }

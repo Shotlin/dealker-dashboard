@@ -38,6 +38,8 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select"
+import { DeliveryPricingCard } from "@/components/courier/DeliveryPricingCard"
+import { useDeliveryPricing } from "@/hooks/useDeliveryPricing"
 import { feeSettingsService } from "@/services/fee-settings.service"
 import type {
   FeeSettings,
@@ -181,7 +183,7 @@ export default function FeesAndDeliveryPage() {
     <div className="space-y-6">
       <PageHeader
         title="Fees & Delivery"
-        subtitle="Configure dynamic, distance-based delivery charges and order fees. Changes apply to new orders only."
+        subtitle="Choose delivery prices and order fees. Changes apply to new orders only."
       >
         <Button onClick={handleSave} disabled={updateMutation.isPending}>
           {updateMutation.isPending ? (
@@ -200,6 +202,7 @@ export default function FeesAndDeliveryPage() {
       ) : null}
 
       <div className="grid gap-4 lg:grid-cols-2">
+        <DeliveryPricingCard feeOn={config?.delivery_fee_enabled !== false} />
         <DeliverySection draft={draft} set={set} />
         <PreviewCalculator />
         <FlatFeeSection
@@ -330,9 +333,9 @@ function DeliverySection({ draft, set }: DeliverySectionProps) {
           <div className="flex items-center gap-2">
             <Truck className="h-5 w-5 text-primary" />
             <div>
-              <CardTitle className="text-lg">Delivery Fee</CardTitle>
+              <CardTitle className="text-lg">Own delivery price</CardTitle>
               <CardDescription>
-                Dynamic charge based on distance from the store to the customer.
+                Charge by distance. Used where the Delhivery switch above is off. Switched off, delivery is free for every order. Free delivery works with both prices.
               </CardDescription>
             </div>
           </div>
@@ -699,6 +702,9 @@ function GstFeeSection({
 function PreviewCalculator() {
   const [subtotal, setSubtotal] = useState("350")
   const [distanceKm, setDistanceKm] = useState("2.8")
+  const [courierPrice, setCourierPrice] = useState("70")
+  const pricing = useDeliveryPricing()
+  const byCourier = pricing.data?.flows.find((f) => f.flow === "RETAIL")?.mode === "COURIER"
   const [result, setResult] = useState<FeePreview | null>(null)
 
   const previewMutation = useMutation({
@@ -710,7 +716,8 @@ function PreviewCalculator() {
   function run() {
     previewMutation.mutate({
       subtotal: Number(subtotal) || 0,
-      distanceKm: distanceKm.trim() === "" ? undefined : Number(distanceKm),
+      distanceKm: byCourier || distanceKm.trim() === "" ? undefined : Number(distanceKm),
+      courierPrice: byCourier && Number(courierPrice) > 0 ? Number(courierPrice) : undefined,
     })
   }
 
@@ -740,14 +747,14 @@ function PreviewCalculator() {
             />
           </div>
           <div className="space-y-1.5">
-            <Label htmlFor="preview-distance">Distance (km)</Label>
+            <Label htmlFor="preview-distance">{byCourier ? "Delhivery price (₹)" : "Distance (km)"}</Label>
             <Input
               id="preview-distance"
               type="number"
               min={0}
               step="0.1"
-              value={distanceKm}
-              onChange={(e) => setDistanceKm(e.target.value)}
+              value={byCourier ? courierPrice : distanceKm}
+              onChange={(e) => (byCourier ? setCourierPrice : setDistanceKm)(e.target.value)}
             />
           </div>
         </div>
@@ -798,7 +805,7 @@ function PreviewCalculator() {
               bold
             />
             <p className="text-xs text-muted-foreground">
-              Distance: {result.distance.known ? result.distance.label : "unknown (fallback)"} ·
+              {byCourier ? "Delhivery price" : `Distance: ${result.distance.known ? result.distance.label : "unknown (fallback)"}`} ·
               ETA ~{result.deliveryEtaMinutes} mins
             </p>
           </div>

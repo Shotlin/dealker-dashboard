@@ -1,6 +1,7 @@
 "use client"
 
-import { useState } from "react"
+import { Suspense, useState } from "react"
+import { useSearchParams } from "next/navigation"
 import { PageHeader } from "@/components/shared/PageHeader"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { usePermissions } from "@/hooks/usePermissions"
@@ -9,6 +10,11 @@ import { CourierRules } from "@/components/repairs/CourierRules"
 import { RepairDetailSheet } from "@/components/repairs/RepairDetailPanel"
 
 export default function RepairCourierChargesPage() {
+  return <Suspense><CourierChargesView /></Suspense>
+}
+
+function CourierChargesView() {
+  const tab = useSearchParams().get("tab") === "rules" ? "rules" : "charges"
   const { can } = usePermissions()
   const [repair, setRepair] = useState<string | null>(null)
   return (
@@ -17,7 +23,7 @@ export default function RepairCourierChargesPage() {
       {!can("repairs.view") ? (
         <p role="alert" className="rounded-lg border p-6 text-center text-sm text-muted-foreground">You need the “repairs.view” permission to see this page.</p>
       ) : (
-        <Tabs defaultValue="charges">
+        <Tabs defaultValue={tab}>
           <TabsList><TabsTrigger value="charges">Charges</TabsTrigger><TabsTrigger value="rules">Rules</TabsTrigger></TabsList>
           <TabsContent value="charges"><CourierCharges onOpen={setRepair} canAct={can("repairs.finance")} /></TabsContent>
           <TabsContent value="rules"><CourierRules canEdit={can("repairs.settings")} /></TabsContent>

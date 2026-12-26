@@ -22,10 +22,11 @@ const PROVIDERS: { value: PickupProvider; label: string }[] = [
   { value: "SELF", label: "Our own team / other" },
 ]
 const STATUS_LABEL: Record<PickupStatus, string> = {
-  PICKUP_SCHEDULED: "Pickup scheduled", PICKED_UP: "Picked up", IN_TRANSIT: "On the way to us",
-  RECEIVED: "Received at our centre", FAILED: "Pickup failed", CANCELLED: "Cancelled",
+  PICKUP_SCHEDULED: "Pickup scheduled", PICKED_UP: "Picked up", IN_TRANSIT: "On the way back",
+  RECEIVED: "Received", FAILED: "Pickup failed", CANCELLED: "Cancelled",
 }
-const STATUS_STEPS: PickupStatus[] = ["PICKED_UP", "IN_TRANSIT", "RECEIVED", "FAILED"]
+// "Received" sends the refund, so it is its own button with a question (NextStep).
+const STATUS_STEPS: PickupStatus[] = ["PICKED_UP", "IN_TRANSIT", "FAILED"]
 const RESULT_LABEL: Record<QcResult, string> = { OK: "OK", MINOR_ISSUE: "Minor issue", FAILED: "Failed" }
 const RESULT_CLS: Record<QcResult, string> = {
   OK: "bg-emerald-50 text-emerald-700 border-emerald-200",
@@ -33,18 +34,8 @@ const RESULT_CLS: Record<QcResult, string> = {
   FAILED: "bg-red-50 text-red-700 border-red-200",
 }
 
-/** Pickup (Shiprocket / Porter / own team) and quality-check report for one return. */
-export function ReturnJourneyPanel({ refundId, journey, open, originalPrice }: { refundId: string; journey: ReturnJourney | undefined; open: boolean; originalPrice: number }) {
-  if (!journey) return null
-  return (
-    <div className="space-y-4">
-      <PickupBlock refundId={refundId} journey={journey} open={open} />
-      <QcBlock refundId={refundId} journey={journey} open={open} originalPrice={originalPrice} />
-    </div>
-  )
-}
-
-function PickupBlock({ refundId, journey, open }: { refundId: string; journey: ReturnJourney; open: boolean }) {
+/** Pickup of one return: from the customer back to the seller. */
+export function PickupBlock({ refundId, journey, open }: { refundId: string; journey: ReturnJourney; open: boolean }) {
   const a = useReturnJourneyActions(refundId)
   const p = journey.pickup
   const [editing, setEditing] = useState(false)
@@ -60,7 +51,7 @@ function PickupBlock({ refundId, journey, open }: { refundId: string; journey: R
     <div className="space-y-3 rounded-lg bg-muted/40 p-4">
       <DelhiveryPanel kind="return" orderId={refundId} title="Delhivery pickup from the customer"
         onBooked={(b) => a.savePickup.mutate({ provider: "DELHIVERY", awb: b.awb ?? undefined, courierName: "Delhivery", trackingUrl: b.trackingUrl ?? undefined })} />
-      <p className="text-xs text-muted-foreground">Or book with another courier and type the details here. The customer will see “Return approved” and can track the pickup.</p>
+      <p className="text-xs text-muted-foreground">Or book with another courier and type the details here. The customer can then track the pickup.</p>
       <div className="grid gap-3 sm:grid-cols-2">
         <div className="space-y-1.5"><Label>Pickup partner</Label>
           <select className={cn(SELECT, "w-full")} value={provider} onChange={(e) => setProvider(e.target.value as PickupProvider)}>{PROVIDERS.map((x) => <option key={x.value} value={x.value}>{x.label}</option>)}</select></div>
@@ -72,7 +63,7 @@ function PickupBlock({ refundId, journey, open }: { refundId: string; journey: R
       </div>
       <div className="flex gap-2">
         <Button disabled={a.savePickup.isPending} onClick={() => a.savePickup.mutate({ provider, awb: awb.trim() || undefined, courierName: courier.trim() || undefined, trackingUrl: url.trim() || undefined, scheduledAt: when ? new Date(when).toISOString() : undefined, note: note.trim() || undefined })}>
-          {p ? "Save changes" : "Approve return & arrange pickup"}
+          {p ? "Save changes" : "Save pickup"}
         </Button>
         {p && <Button variant="ghost" onClick={() => setEditing(false)}>Cancel</Button>}
       </div>
@@ -105,7 +96,7 @@ function PickupBlock({ refundId, journey, open }: { refundId: string; journey: R
           {open && (
             <div className="flex flex-wrap gap-2 pt-1">
               {p.awb && p.provider !== "SELF" && <Button size="sm" variant="outline" disabled={a.sync.isPending} onClick={() => a.sync.mutate()}><RefreshCw className="mr-1.5 h-3.5 w-3.5" />Refresh from courier</Button>}
-              {STATUS_STEPS.filter((s) => s !== p.status).map((s) => <Button key={s} size="sm" variant="outline" className={s === "FAILED" ? "text-red-600" : undefined} disabled={a.setStatus.isPending} onClick={() => a.setStatus.mutate({ status: s })}>Mark {STATUS_LABEL[s].toLowerCase()}</Button>)}
+              {STATUS_STEPS.filter((s) => s !== p.status && p.status !== "RECEIVED").map((s) => <Button key={s} size="sm" variant="outline" className={s === "FAILED" ? "text-red-600" : undefined} disabled={a.setStatus.isPending} onClick={() => a.setStatus.mutate({ status: s })}>Mark {STATUS_LABEL[s].toLowerCase()}</Button>)}
               <Button size="sm" variant="ghost" onClick={() => setEditing(true)}>Edit details</Button>
             </div>
           )}
@@ -116,7 +107,8 @@ function PickupBlock({ refundId, journey, open }: { refundId: string; journey: R
   )
 }
 
-function QcBlock({ refundId, journey, open, originalPrice }: { refundId: string; journey: ReturnJourney; open: boolean; originalPrice: number }) {
+/** What we found when the item came back, and a lower price when it is worse than described. */
+export function QcBlock({ refundId, journey, open, originalPrice }: { refundId: string; journey: ReturnJourney; open: boolean; originalPrice: number }) {
   const a = useReturnJourneyActions(refundId)
   const q = journey.qc
   const initial: QcCheck[] = q?.checks.length ? q.checks : journey.default_parts.map((x) => ({ key: x.key, label: x.label, status: "OK" as QcResult }))

@@ -1,5 +1,5 @@
 import type { OrderOverview } from "./order-overview.types"
-import type { RefundRequestStatus } from "./refund-request.types"
+import type { RefundRequestStatus, RefundTo, ReturnStep } from "./refund-request.types"
 
 export type Party = "CUSTOMER" | "SELLER" | "COURIER" | "TEAM"
 export type EvidenceKind = "IMAGE" | "VIDEO" | "AUDIO" | "INVOICE" | "DOCUMENT"
@@ -56,6 +56,8 @@ export interface CaseConversation {
   assignee: string | null
   linked_to_request: boolean
   by_seller: boolean
+  vendor_id?: string | null
+  unread?: number
   messages: CaseMessage[]
 }
 
@@ -84,6 +86,23 @@ export interface CaseTimelineEntry {
   meta?: { direction?: string; outcome?: string; minutes?: number | null; recordingUrl?: string | null; person?: string | null }
 }
 
+export interface ReturnFlow {
+  step: ReturnStep
+  label: string
+  team_approved: boolean
+  return_approved_at: string | null
+  pickup: { status: string; awb: string | null; courier: string | null; tracking_url: string | null; scheduled_at: string | null; received_at: string | null } | null
+  /** What the seller says is wrong with the returned item. */
+  problem: string | null
+  /** Why the refund did not start by itself. */
+  waiting: string | null
+  no_return_reason: string | null
+  auto_refund_at: string | null
+  /** online = can go back through Razorpay, other = cash or wallet */
+  money: { amount: number; online: number; other: number }
+  parts: { kind: "GATEWAY" | "WALLET" | "UPI"; amount: number; status: string; reference: string | null; last_error: string | null; done_at: string | null }[]
+}
+
 export interface RefundCase {
   request: {
     id: string
@@ -93,8 +112,9 @@ export interface RefundCase {
     source: "CUSTOMER" | "ADMIN"
     amount: number
     claimed_amount: number
-    refund_to: "wallet" | "original" | null
-    preferred_destination: "wallet" | "original"
+    refund_to: RefundTo | null
+    preferred_destination: RefundTo
+    upi_id: string | null
     created_at: string
     resolved_at: string | null
     resolved_by: string | null
@@ -103,6 +123,7 @@ export interface RefundCase {
     order: { id: string; number: string; status: string; total: number; wallet_used: number }
     customer: { id: string; name: string | null; phone: string | null; email: string | null }
   }
+  flow: ReturnFlow
   investigation: {
     status: CaseStatus
     started_at: string | null

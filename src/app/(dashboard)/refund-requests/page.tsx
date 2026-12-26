@@ -4,14 +4,10 @@ import { Suspense, useCallback, useEffect, useRef, useState } from "react"
 import { usePathname, useRouter, useSearchParams } from "next/navigation"
 import { format } from "date-fns"
 import Link from "next/link"
-import { Search, X, Filter, Check, Ban, MessageCircle, FileSearch } from "lucide-react"
-import { useStartConversation } from "@/hooks/useSupport"
+import { Search, X, Filter, FileSearch } from "lucide-react"
 
 import { Input } from "@/components/ui/input"
 import { Button } from "@/components/ui/button"
-import { Badge } from "@/components/ui/badge"
-import { Textarea } from "@/components/ui/textarea"
-import { Label } from "@/components/ui/label"
 import {
   Select,
   SelectContent,
@@ -28,71 +24,28 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table"
+import { StepBadge } from "@/components/refund-case/ReturnSteps"
 import { Skeleton } from "@/components/ui/skeleton"
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-  DialogFooter,
-} from "@/components/ui/dialog"
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from "@/components/ui/alert-dialog"
 import { PageHeader } from "@/components/shared/PageHeader"
 import { DateRangePicker } from "@/components/shared/DateRangePicker"
 import { EmptyState } from "@/components/shared/EmptyState"
 import { useDebounce } from "@/hooks/useDebounce"
 import {
   useRefundRequests,
-  useApproveRefundRequest,
-  useRejectRefundRequest,
 } from "@/hooks/useRefundRequests"
 import { formatINR, formatRelativeTime, cn } from "@/lib/utils"
-import type { RefundRequest, RefundRequestFilters, RefundRequestStatus } from "@/types/refund-request.types"
+import type { RefundRequestFilters, RefundRequestStatus } from "@/types/refund-request.types"
 
 const STATUS_TABS: Array<{ value: RefundRequestStatus | "ALL"; label: string }> = [
   { value: "ALL", label: "All" },
-  { value: "PENDING", label: "Pending" },
-  { value: "APPROVED", label: "Approved" },
+  { value: "PENDING", label: "Open" },
+  { value: "APPROVED", label: "Refunded" },
   { value: "REJECTED", label: "Rejected" },
   { value: "CANCELLED", label: "Cancelled" },
 ]
 
-const STATUS_BADGE: Record<RefundRequestStatus, { label: string; bg: string; text: string }> = {
-  PENDING: { label: "Pending", bg: "#FFF8E1", text: "#F59E0B" },
-  APPROVED: { label: "Approved", bg: "#ECFDF5", text: "#10B981" },
-  REJECTED: { label: "Rejected", bg: "#FEF2F2", text: "#EF4444" },
-  CANCELLED: { label: "Cancelled", bg: "#F3F4F6", text: "#6B7280" },
-}
-
 const DEFAULT_LIMIT = 20
 const VALID_LIMITS = [20, 50, 100]
-
-/**
- * Mirrors the backend's own refund-amount calculation (see
- * `AdminRefundRequestsService.approve`) so the confirm dialog can show the
- * admin a preview before they commit — this is display-only, the actual
- * amount is always computed server-side at approval time, never sent from
- * here.
- */
-function estimateRefundAmount(request: RefundRequest): number {
-  const paidAmount =
-    Number(request.total_amount) -
-    Number(request.wallet_amount_used || 0)
-  if (request.item_scope === "ALL") {
-    return paidAmount
-  }
-  const itemsTotal = (request.items ?? []).reduce((sum, item) => sum + Number(item.total || 0), 0)
-  return Math.min(itemsTotal, paidAmount)
-}
 
 export default function RefundRequestsPage() {
   return (
@@ -130,12 +83,6 @@ function RefundRequestsContent() {
     }
   })
 
-  const [approveTarget, setApproveTarget] = useState<RefundRequest | null>(null)
-  const [refundTo, setRefundTo] = useState<"wallet" | "original">("wallet")
-  const [confirmApprove, setConfirmApprove] = useState(false)
-  const [rejectTarget, setRejectTarget] = useState<RefundRequest | null>(null)
-  const [adminNote, setAdminNote] = useState("")
-  const [confirmReject, setConfirmReject] = useState(false)
 
   const updateQuery = useCallback(
     (updates: Record<string, string | number | undefined>) => {
@@ -216,11 +163,6 @@ function RefundRequestsContent() {
   }
 
   const { data, isLoading } = useRefundRequests(filters)
-  const approveRequest = useApproveRefundRequest()
-  const startChat = useStartConversation()
-  const openChat = (refundRequestId: string) =>
-    startChat.mutate({ refundRequestId }, { onSuccess: (d) => router.push(`/support?ticket=${d.ticket.id}`) })
-  const rejectRequest = useRejectRefundRequest()
 
   const requests = data?.requests ?? []
   const pagination = data?.pagination
@@ -235,19 +177,9 @@ function RefundRequestsContent() {
     updateQuery({ search: undefined, status: undefined, startDate: undefined, endDate: undefined, page: undefined })
   }
 
-  const openApprove = (request: RefundRequest) => {
-    setApproveTarget(request)
-    setRefundTo("wallet")
-  }
-
-  const openReject = (request: RefundRequest) => {
-    setRejectTarget(request)
-    setAdminNote("")
-  }
-
   return (
     <div className="space-y-4">
-      <PageHeader title="Refund Requests" subtitle="Review and process customer-submitted refund requests" />
+      <PageHeader title="Returns and refunds" subtitle="Money is sent only after the item is back" />
 
       <Tabs value={statusFilter || "ALL"} onValueChange={handleStatusTab} className="w-full">
         <TabsList className="h-9 w-full justify-start overflow-x-auto flex-nowrap">
@@ -343,7 +275,6 @@ function RefundRequestsContent() {
               </TableRow>
             ) : (
               requests.map((request) => {
-                const badge = STATUS_BADGE[request.status]
                 return (
                   <TableRow key={request.id} className="hover:bg-muted/30 transition-colors">
                     <TableCell className="font-medium text-sm">
@@ -373,24 +304,11 @@ function RefundRequestsContent() {
                       </span>
                     </TableCell>
                     <TableCell>
-                      <Badge
-                        variant="outline"
-                        className="text-[11px] px-2 py-0.5 border-0 font-medium"
-                        style={{ backgroundColor: badge.bg, color: badge.text }}
-                      >
-                        {badge.label}
-                      </Badge>
-                      {request.status === "PENDING" && (
-                        <p className="text-[11px] text-muted-foreground mt-0.5">
-                          {request.investigation_status && request.investigation_status !== "NOT_STARTED"
-                            ? `Investigating${request.investigation_owner_name ? ` · ${request.investigation_owner_name}` : ""}`
-                            : "Not looked at yet"}
-                        </p>
-                      )}
+                      <StepBadge step={request.step ?? (request.status === "APPROVED" ? "REFUNDED" : request.status === "PENDING" ? "TALK" : request.status)} />
                       {request.status !== "PENDING" && request.refund_amount != null && (
                         <p className="text-[11px] text-muted-foreground mt-0.5">
                           {request.status === "APPROVED"
-                            ? `${formatINR(request.refund_amount)} via ${request.refund_to === "original" ? "original method" : "wallet"}`
+                            ? `${formatINR(request.refund_amount)} via ${request.refund_to === "original" ? "original payment" : request.refund_to === "upi" ? "UPI" : "wallet"}`
                             : null}
                         </p>
                       )}
@@ -403,29 +321,9 @@ function RefundRequestsContent() {
                         <Button size="sm" variant="outline" className="h-7 text-xs" asChild>
                           <Link href={`/refund-requests/${request.id}`}>
                             <FileSearch className="h-3.5 w-3.5 mr-1" />
-                            {request.status === "PENDING" ? "Investigate" : "View case"}
+                            Open and talk
                           </Link>
                         </Button>
-                        <Button size="sm" variant="ghost" className="h-7 text-xs" disabled={startChat.isPending} onClick={() => openChat(request.id)}>
-                          <MessageCircle className="h-3.5 w-3.5 mr-1" />
-                          Chat
-                        </Button>
-                      {request.status === "PENDING" ? (
-                        <>
-                          <Button size="sm" variant="outline" className="h-7 text-xs" onClick={() => openReject(request)}>
-                            <Ban className="h-3.5 w-3.5 mr-1" />
-                            Reject
-                          </Button>
-                          <Button size="sm" className="h-7 text-xs" onClick={() => openApprove(request)}>
-                            <Check className="h-3.5 w-3.5 mr-1" />
-                            Approve
-                          </Button>
-                        </>
-                      ) : (
-                        <span className="max-w-[160px] truncate text-xs text-muted-foreground">
-                          {request.admin_note ? request.admin_note : ""}
-                        </span>
-                      )}
                       </div>
                     </TableCell>
                   </TableRow>
@@ -502,129 +400,6 @@ function RefundRequestsContent() {
           </div>
         )}
       </div>
-
-      {/* Approve Dialog */}
-      <Dialog open={!!approveTarget} onOpenChange={(open) => !open && setApproveTarget(null)}>
-        <DialogContent className="sm:max-w-md">
-          <DialogHeader>
-            <DialogTitle>Approve Refund Request</DialogTitle>
-          </DialogHeader>
-          {approveTarget && (
-            <div className="space-y-4 py-2">
-              <div>
-                <Label>Refund Amount</Label>
-                <p className="text-lg font-semibold mt-1">{formatINR(estimateRefundAmount(approveTarget))}</p>
-                <p className="text-xs text-muted-foreground mt-0.5">
-                  {approveTarget.item_scope === "ALL"
-                    ? "Full amount the customer paid for this order — not editable."
-                    : "Sum of the selected item(s) only, capped at what the customer paid — not editable."}
-                </p>
-              </div>
-              <div>
-                <Label>Refund To</Label>
-                <Select value={refundTo} onValueChange={(v) => setRefundTo(v as "wallet" | "original")}>
-                  <SelectTrigger className="mt-1">
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="wallet">Wallet Balance</SelectItem>
-                    <SelectItem value="original">Original Payment Method</SelectItem>
-                  </SelectContent>
-                </Select>
-              </div>
-            </div>
-          )}
-          <DialogFooter>
-            <Button variant="outline" onClick={() => setApproveTarget(null)}>Cancel</Button>
-            <Button disabled={approveRequest.isPending} onClick={() => setConfirmApprove(true)}>
-              {approveRequest.isPending ? "Processing..." : "Approve Refund"}
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
-
-      <AlertDialog open={confirmApprove} onOpenChange={setConfirmApprove}>
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>
-              Refund {approveTarget ? formatINR(estimateRefundAmount(approveTarget)) : ""} to the customer?
-            </AlertDialogTitle>
-            <AlertDialogDescription>
-              This immediately moves money to order #{approveTarget?.order_number}&apos;s customer via{" "}
-              {refundTo === "original" ? "their original payment method" : "wallet credit"}. This cannot be undone from here.
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel>No, go back</AlertDialogCancel>
-            <AlertDialogAction
-              onClick={() => {
-                if (!approveTarget) return
-                approveRequest.mutate(
-                  { id: approveTarget.id, payload: { refundTo } },
-                  { onSuccess: () => { setApproveTarget(null); setConfirmApprove(false) } }
-                )
-              }}
-            >
-              Yes, approve refund
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
-
-      {/* Reject Dialog */}
-      <Dialog open={!!rejectTarget} onOpenChange={(open) => !open && setRejectTarget(null)}>
-        <DialogContent className="sm:max-w-md">
-          <DialogHeader>
-            <DialogTitle>Reject Refund Request</DialogTitle>
-          </DialogHeader>
-          <div className="space-y-3 py-2">
-            <Label>Note to customer (optional)</Label>
-            <Textarea
-              value={adminNote}
-              onChange={(e) => setAdminNote(e.target.value)}
-              placeholder="Explain why this request isn't being approved..."
-              rows={3}
-            />
-          </div>
-          <DialogFooter>
-            <Button variant="outline" onClick={() => setRejectTarget(null)}>Cancel</Button>
-            <Button
-              variant="destructive"
-              disabled={rejectRequest.isPending}
-              onClick={() => setConfirmReject(true)}
-            >
-              {rejectRequest.isPending ? "Processing..." : "Reject Request"}
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
-
-      <AlertDialog open={confirmReject} onOpenChange={setConfirmReject}>
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>Reject this refund request?</AlertDialogTitle>
-            <AlertDialogDescription>
-              The customer will be notified that order #{rejectTarget?.order_number}&apos;s refund request was not approved
-              {adminNote ? ", along with your note" : ""}. No money moves. This cannot be undone from here.
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel>No, go back</AlertDialogCancel>
-            <AlertDialogAction
-              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
-              onClick={() => {
-                if (!rejectTarget) return
-                rejectRequest.mutate(
-                  { id: rejectTarget.id, payload: { adminNote: adminNote || undefined } },
-                  { onSuccess: () => { setRejectTarget(null); setConfirmReject(false) } }
-                )
-              }}
-            >
-              Yes, reject request
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
     </div>
   )
 }

@@ -5,6 +5,7 @@ import type {
   RefundRequestFilters,
   ApproveRefundRequestPayload,
   RejectRefundRequestPayload,
+  SendRefundPayload,
 } from "@/types/refund-request.types"
 
 export async function getRefundRequests(filters: RefundRequestFilters = {}) {
@@ -46,6 +47,13 @@ export async function approveRefundRequest(id: string, payload: ApproveRefundReq
   )
   return data.data
 }
+
+const step = (id: string, path: string, body: object = {}) =>
+  api.post<ApiResponse<RefundRequest>>(`/admin/refund-requests/${id}/${path}`, body).then((r) => r.data.data)
+
+export const sendRefund = (id: string, payload: SendRefundPayload) => step(id, "refund", payload)
+export const retryRefund = (id: string) => step(id, "refund/retry")
+export const saveUpiPaid = (id: string, utr: string) => step(id, "refund/upi-paid", { utr })
 
 export async function rejectRefundRequest(id: string, payload: RejectRefundRequestPayload) {
   const { data } = await api.post<ApiResponse<RefundRequest>>(

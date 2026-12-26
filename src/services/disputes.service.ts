@@ -23,6 +23,8 @@ export interface Dispute {
   link: string
   status: string
   is_open: boolean
+  /** Returns only: where the return is. */
+  step?: import("@/types/refund-request.types").ReturnStep
   raised_at: string
   amount: number | null
   resolution?: string | null

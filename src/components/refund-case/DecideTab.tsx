@@ -10,8 +10,7 @@ import { Textarea } from "@/components/ui/textarea"
 import { cn } from "@/lib/utils"
 import { useCaseActions } from "@/hooks/useRefundCase"
 import type { RefundCase, Verdict } from "@/types/refund-case.types"
-import { DecisionButtons } from "./DecisionButtons"
-import { PARTY, VERDICT, fmtDateTime, inr } from "./meta"
+import { PARTY, VERDICT, fmtDateTime } from "./meta"
 
 const GO_TAB: Record<string, "proof" | "talks" | "summary"> = {
   spoke_customer: "talks", spoke_seller: "talks", checked_customer_proof: "proof", checked_seller_proof: "proof", checked_delivery: "summary", checked_invoice: "summary",
@@ -27,13 +26,12 @@ export function DecideTab({ c, onGoTab }: { c: RefundCase; onGoTab: (t: "proof" 
   const done = c.checks.filter((k) => k.done).length
   const pct = Math.round((done / c.checks.length) * 100)
   const dirty = findings !== c.investigation.findings || verdict !== c.investigation.verdict
-  const decided = c.request.status !== "PENDING"
 
   return (
     <div className="space-y-5">
       <Card className="shadow-none">
         <CardHeader className="pb-3">
-          <CardTitle className="flex items-center justify-between gap-3 text-base"><span>Step 1 · Have we checked everything?</span><Badge variant="outline">{done} of {c.checks.length} done</Badge></CardTitle>
+          <CardTitle className="flex items-center justify-between gap-3 text-base"><span>Have we checked everything?</span><Badge variant="outline">{done} of {c.checks.length} done</Badge></CardTitle>
           <p className="text-sm text-muted-foreground">Tick each box once you have really done it. If something is marked “we already have this”, the proof is waiting for you.</p>
           <Progress value={pct} className="h-1.5" />
         </CardHeader>
@@ -69,7 +67,7 @@ export function DecideTab({ c, onGoTab }: { c: RefundCase; onGoTab: (t: "proof" 
 
       <Card className="shadow-none">
         <CardHeader className="pb-3">
-          <CardTitle className="text-base">Step 2 · What did we find?</CardTitle>
+          <CardTitle className="text-base">What did we find?</CardTitle>
           <p className="text-sm text-muted-foreground">Write it so a stranger can understand it a year from now. Then pick who was right.</p>
         </CardHeader>
         <CardContent className="space-y-4">
@@ -87,25 +85,6 @@ export function DecideTab({ c, onGoTab }: { c: RefundCase; onGoTab: (t: "proof" 
             })}
           </div>
           {!locked && <Button disabled={!dirty || patch.isPending} onClick={() => patch.mutate({ findings, verdict })}><Save className="mr-1.5 h-4 w-4" />Save what we found</Button>}
-        </CardContent>
-      </Card>
-
-      <Card className="shadow-none">
-        <CardHeader className="pb-3"><CardTitle className="text-base">Step 3 · Decide</CardTitle></CardHeader>
-        <CardContent className="space-y-3">
-          {decided ? (
-            <p className="rounded-lg border bg-muted/40 p-4 text-sm">
-              {c.request.status === "APPROVED" && <>This refund was <b>approved</b> by {c.request.resolved_by ?? "our team"} on {fmtDateTime(c.request.resolved_at)}. {inr(c.request.amount)} went {c.request.refund_to === "wallet" ? "to the customer’s wallet" : "back to the original payment method"}.</>}
-              {c.request.status === "REJECTED" && <>This refund was <b>rejected</b> by {c.request.resolved_by ?? "our team"} on {fmtDateTime(c.request.resolved_at)}.</>}
-              {c.request.status === "CANCELLED" && <>The customer cancelled this request.</>}
-            </p>
-          ) : (
-            <>
-              <p className="text-sm text-muted-foreground">Approving sends <b>{inr(c.request.claimed_amount)}</b> to the customer and takes the seller’s share back. Rejecting sends the customer a message and closes the case.</p>
-              {c.investigation.verdict && <p className="text-sm">Your findings say: <b>{VERDICT[c.investigation.verdict].label}</b>.</p>}
-              <DecisionButtons c={c} />
-            </>
-          )}
         </CardContent>
       </Card>
     </div>

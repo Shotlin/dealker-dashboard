@@ -8,12 +8,17 @@ import {
   getRefundRequestDetail,
   approveRefundRequest,
   rejectRefundRequest,
+  retryRefund,
+  saveUpiPaid,
+  sendRefund,
 } from "@/services/refund-requests.service"
 import { qk } from "@/lib/query-keys"
 import type {
   RefundRequestFilters,
   ApproveRefundRequestPayload,
+  RefundRequest,
   RejectRefundRequestPayload,
+  SendRefundPayload,
 } from "@/types/refund-request.types"
 
 function getErrorMessage(error: unknown): string {
@@ -48,28 +53,23 @@ export function useRefundRequestDetail(id: string | null) {
   })
 }
 
-export function useApproveRefundRequest() {
+/** Every step of a return: approve (no money), send the refund, retry, save a UPI payment, reject. */
+export function useReturnActions(id: string) {
   const qc = useQueryClient()
-  return useMutation({
-    mutationFn: ({ id, payload }: { id: string; payload: ApproveRefundRequestPayload }) =>
-      approveRefundRequest(id, payload),
-    onSuccess: (data) => {
-      toast.success(`Refund approved — ₹${data.refund_amount ?? 0} sent to the customer`)
-      qc.invalidateQueries({ queryKey: ["refund-requests"] })
-    },
-    onError: (e: unknown) => toast.error(getErrorMessage(e) || "Refund approval failed"),
-  })
-}
-
-export function useRejectRefundRequest() {
-  const qc = useQueryClient()
-  return useMutation({
-    mutationFn: ({ id, payload }: { id: string; payload: RejectRefundRequestPayload }) =>
-      rejectRefundRequest(id, payload),
-    onSuccess: () => {
-      toast.success("Refund request rejected")
-      qc.invalidateQueries({ queryKey: ["refund-requests"] })
-    },
-    onError: (e: unknown) => toast.error(getErrorMessage(e) || "Failed to reject request"),
-  })
+  const done = (message: (r: RefundRequest) => string) => (r: RefundRequest) => {
+    for (const queryKey of [["refund-requests"], ["disputes"], ["order-overview"], ["return-journey", id], ["support"]]) qc.invalidateQueries({ queryKey })
+    toast.success(message(r))
+  }
+  const onError = (e: unknown) => {
+    qc.invalidateQueries({ queryKey: ["refund-requests"] }) // someone else may have moved it on
+    toast.error(getErrorMessage(e))
+  }
+  const sent = (r: RefundRequest) => (r.status === "APPROVED" ? "Refund sent to the customer" : "Refund started")
+  return {
+    approve: useMutation({ mutationFn: (p: ApproveRefundRequestPayload) => approveRefundRequest(id, p), onSuccess: done((r) => (r.step === "REFUNDED" || r.step === "REFUNDING" ? sent(r) : "Return approved. The seller was told to arrange the pickup")), onError }),
+    refund: useMutation({ mutationFn: (p: SendRefundPayload) => sendRefund(id, p), onSuccess: done(sent), onError }),
+    retry: useMutation({ mutationFn: () => retryRefund(id), onSuccess: done((r) => (r.status === "APPROVED" ? "Refund sent to the customer" : "Tried again. The money is not sent yet")), onError }),
+    upiPaid: useMutation({ mutationFn: (utr: string) => saveUpiPaid(id, utr), onSuccess: done(() => "Payment saved"), onError }),
+    reject: useMutation({ mutationFn: (p: RejectRefundRequestPayload) => rejectRefundRequest(id, p), onSuccess: done(() => "Return rejected"), onError }),
+  }
 }

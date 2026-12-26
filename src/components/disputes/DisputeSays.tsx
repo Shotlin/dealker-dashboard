@@ -8,6 +8,7 @@
 import Link from "next/link"
 import { useState } from "react"
 import { Paperclip } from "lucide-react"
+import { StepBadge } from "@/components/refund-case/ReturnSteps"
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
@@ -95,6 +96,7 @@ export function DisputeCard({ dispute: d, showHeader = true }: { dispute: Disput
           <span className={cn("rounded-full px-2 py-0.5 text-[11px] font-semibold", d.is_open ? "bg-red-600 text-white" : "bg-muted text-muted-foreground")}>
             {d.is_open ? "Open" : "Closed"}
           </span>
+          {d.step && <StepBadge step={d.step} />}
           <span className="ml-auto text-xs text-muted-foreground">{formatDateTime(d.raised_at)}{d.amount ? ` · ${formatMoney(d.amount)}` : ""}</span>
         </div>
       )}
@@ -110,11 +112,10 @@ export function DisputeCard({ dispute: d, showHeader = true }: { dispute: Disput
         <Box side="vendor" who="Vendor says" entries={d.vendor_says} empty="Vendor hasn’t replied yet." />
       </div>
       {d.resolution && <p className="text-xs text-muted-foreground">Resolution: {d.resolution}</p>}
-      {can("alerts.manage") && d.vendors.length > 0 && (
-        <div className="flex justify-end">
-          <Button size="sm" variant="outline" className="h-7 text-xs" onClick={() => setAdding(true)}>Add vendor’s answer</Button>
-        </div>
-      )}
+      <div className="flex justify-end gap-2">
+        {can("alerts.manage") && d.vendors.length > 0 && <Button size="sm" variant="ghost" onClick={() => setAdding(true)}>Add vendor’s answer from a call</Button>}
+        {showHeader && <Button size="sm" asChild><Link href={d.link}>{d.entity_type === "refund_request" ? "Open and talk" : "Open"}</Link></Button>}
+      </div>
       <VendorNoteDialog dispute={d} open={adding} onOpenChange={setAdding} />
     </section>
   )

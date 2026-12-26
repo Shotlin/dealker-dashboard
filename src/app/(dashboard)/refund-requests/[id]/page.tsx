@@ -2,78 +2,95 @@
 
 import Link from "next/link"
 import { useState } from "react"
-import { Camera, ClipboardCheck, FileSearch, History, MessageCircle } from "lucide-react"
-import { Button } from "@/components/ui/button"
-import { Skeleton } from "@/components/ui/skeleton"
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
+import { ArrowLeft, ChevronDown } from "lucide-react"
+import { DisputeFor } from "@/components/disputes/DisputeSays"
+import { QcBlock } from "@/components/order-page/ReturnJourneyPanel"
 import { AddProofDialog } from "@/components/refund-case/AddProofDialog"
-import { CaseHeader } from "@/components/refund-case/CaseHeader"
+import { BothChats } from "@/components/refund-case/CaseChat"
 import { CaseSidebar } from "@/components/refund-case/CaseSidebar"
 import { DecideTab } from "@/components/refund-case/DecideTab"
 import { LogCallDialog, NoteDialog } from "@/components/refund-case/LogCallDialog"
+import { NextStep } from "@/components/refund-case/NextStep"
 import { ProofTab } from "@/components/refund-case/ProofTab"
+import { ReturnSteps, StepBadge } from "@/components/refund-case/ReturnSteps"
 import { SummaryTab } from "@/components/refund-case/SummaryTab"
 import { TalksTab } from "@/components/refund-case/TalksTab"
-import { DisputeFor } from "@/components/disputes/DisputeSays"
 import { TimelineTab } from "@/components/refund-case/TimelineTab"
+import { fmtDate, inr } from "@/components/refund-case/meta"
+import { Button } from "@/components/ui/button"
+import { Skeleton } from "@/components/ui/skeleton"
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { useRefundCase } from "@/hooks/useRefundCase"
-import type { Party } from "@/types/refund-case.types"
+import { useReturnJourney } from "@/hooks/useReturnJourney"
+import type { Party, RefundCase } from "@/types/refund-case.types"
 
-type TabKey = "summary" | "proof" | "talks" | "timeline" | "decide"
-
-export default function RefundCasePage({ params }: { params: { id: string } }) {
-  const { data: c, isLoading, isError } = useRefundCase(params.id)
-  const [tab, setTab] = useState<TabKey>("summary")
+/** Everything that is not needed for a normal return, closed until someone wants it. */
+function MoreDetails({ c }: { c: RefundCase }) {
+  const [open, setOpen] = useState(false)
+  const [tab, setTab] = useState("proof")
   const [proofSide, setProofSide] = useState<Party | null>(null)
   const [callOpen, setCallOpen] = useState(false)
   const [noteOpen, setNoteOpen] = useState(false)
-
-  if (isLoading) return <div className="mx-auto max-w-[1400px] space-y-4"><Skeleton className="h-10 w-72" /><Skeleton className="h-24" /><Skeleton className="h-96" /></div>
-  if (isError || !c) return (
-    <div className="mx-auto max-w-xl py-20 text-center">
-      <p className="text-lg font-semibold">We couldn’t find this refund request</p>
-      <p className="mb-4 text-sm text-muted-foreground">It may have been removed, or the link is wrong.</p>
-      <Button asChild><Link href="/refund-requests">Back to refund requests</Link></Button>
-    </div>
-  )
-
-  const doneChecks = c.checks.filter((k) => k.done).length
-  const tabs: { key: TabKey; label: string; icon: React.ElementType; count?: string }[] = [
-    { key: "summary", label: "What happened", icon: FileSearch },
-    { key: "proof", label: "Proof", icon: Camera, count: String(c.evidence.length) },
-    { key: "talks", label: "Chats & calls", icon: MessageCircle, count: String(c.conversations.reduce((n, v) => n + v.messages.length, 0) + c.timeline.filter((t) => t.type === "CALL").length) },
-    { key: "timeline", label: "Timeline", icon: History, count: String(c.timeline.length) },
-    { key: "decide", label: "Check & decide", icon: ClipboardCheck, count: `${doneChecks}/${c.checks.length}` },
+  const journey = useReturnJourney(c.request.id)
+  const pending = c.request.status === "PENDING" && c.flow.step !== "REFUNDING"
+  const tabs: [string, string][] = [
+    ["proof", `Photos and proof (${c.evidence.length})`], ["order", "Order"], ["check", "Check the item"], ["calls", "Calls and notes"], ["timeline", "Timeline"], ["findings", "Checklist"],
   ]
-
   return (
-    <div className="mx-auto w-full max-w-[1400px] space-y-5">
-      <CaseHeader c={c} onOpenChat={() => setTab("talks")} />
-      <DisputeFor type="refund_request" id={c.request.id} />
-
-      <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_340px]">
-        <Tabs value={tab} onValueChange={(v) => setTab(v as TabKey)} className="min-w-0">
-          <TabsList className="mb-4 h-auto w-full justify-start gap-1 overflow-x-auto bg-muted/60 p-1">
-            {tabs.map(({ key, label, icon: Icon, count }) => (
-              <TabsTrigger key={key} value={key} className="gap-1.5 px-3 py-2 text-sm">
-                <Icon className="h-4 w-4" />{label}
-                {count && <span className="rounded-full bg-background px-1.5 text-[11px] tabular-nums text-muted-foreground">{count}</span>}
-              </TabsTrigger>
-            ))}
-          </TabsList>
-          <TabsContent value="summary" className="mt-0"><SummaryTab c={c} /></TabsContent>
-          <TabsContent value="proof" className="mt-0"><ProofTab c={c} onAdd={setProofSide} /></TabsContent>
-          <TabsContent value="talks" className="mt-0"><TalksTab c={c} onCall={() => setCallOpen(true)} onNote={() => setNoteOpen(true)} /></TabsContent>
-          <TabsContent value="timeline" className="mt-0"><TimelineTab c={c} /></TabsContent>
-          <TabsContent value="decide" className="mt-0"><DecideTab c={c} onGoTab={setTab} /></TabsContent>
-        </Tabs>
-
-        <aside><CaseSidebar c={c} onAddProof={() => setProofSide("CUSTOMER")} onLogCall={() => setCallOpen(true)} onAddNote={() => setNoteOpen(true)} /></aside>
-      </div>
-
+    <section className="rounded-xl border bg-card">
+      <button type="button" aria-expanded={open} onClick={() => setOpen(!open)} className="flex w-full items-center justify-between p-4 text-left text-sm font-semibold">
+        More details <span className="flex items-center gap-2 font-normal text-muted-foreground">Photos, order, calls, timeline<ChevronDown className={open ? "h-4 w-4 rotate-180" : "h-4 w-4"} /></span>
+      </button>
+      {open && (
+        <div className="grid gap-5 border-t p-4 lg:grid-cols-[minmax(0,1fr)_300px]">
+          <Tabs value={tab} onValueChange={setTab} className="min-w-0">
+            <TabsList className="mb-4 h-auto w-full justify-start gap-1 overflow-x-auto">{tabs.map(([k, l]) => <TabsTrigger key={k} value={k} className="py-1.5">{l}</TabsTrigger>)}</TabsList>
+            <TabsContent value="proof" className="mt-0"><ProofTab c={c} onAdd={setProofSide} /></TabsContent>
+            <TabsContent value="order" className="mt-0"><SummaryTab c={c} /></TabsContent>
+            <TabsContent value="check" className="mt-0">{journey.data ? <QcBlock refundId={c.request.id} journey={journey.data} open={pending} originalPrice={c.request.claimed_amount} /> : <Skeleton className="h-40" />}</TabsContent>
+            <TabsContent value="calls" className="mt-0"><TalksTab c={c} onCall={() => setCallOpen(true)} onNote={() => setNoteOpen(true)} /></TabsContent>
+            <TabsContent value="timeline" className="mt-0"><TimelineTab c={c} /></TabsContent>
+            <TabsContent value="findings" className="mt-0"><DecideTab c={c} onGoTab={(t) => setTab(t === "talks" ? "calls" : t === "summary" ? "order" : t)} /></TabsContent>
+          </Tabs>
+          <aside><CaseSidebar c={c} onAddProof={() => setProofSide("CUSTOMER")} onLogCall={() => setCallOpen(true)} onAddNote={() => setNoteOpen(true)} /></aside>
+        </div>
+      )}
       <LogCallDialog c={c} open={callOpen} onOpenChange={setCallOpen} key={callOpen ? "call-open" : "call-closed"} />
       <NoteDialog caseId={c.request.id} open={noteOpen} onOpenChange={setNoteOpen} />
       <AddProofDialog caseId={c.request.id} open={proofSide !== null} onOpenChange={(o) => !o && setProofSide(null)} defaultSide={proofSide ?? "CUSTOMER"} key={proofSide ?? "proof-closed"} />
+    </section>
+  )
+}
+
+export default function RefundCasePage({ params }: { params: { id: string } }) {
+  const { data: c, isLoading, isError } = useRefundCase(params.id)
+
+  if (isLoading) return <div className="mx-auto max-w-[1200px] space-y-4"><Skeleton className="h-10 w-72" /><Skeleton className="h-24" /><Skeleton className="h-96" /></div>
+  if (isError || !c) return (
+    <div className="mx-auto max-w-xl py-20 text-center">
+      <p className="text-lg font-semibold">We couldn’t find this return</p>
+      <p className="mb-4 text-sm text-muted-foreground">It may have been removed, or the link is wrong.</p>
+      <Button asChild><Link href="/disputes">Back to disputes</Link></Button>
+    </div>
+  )
+
+  const r = c.request
+  const items = c.products.filter((p) => p.disputed)
+  return (
+    <div className="mx-auto w-full max-w-[1200px] space-y-5">
+      <div className="space-y-2">
+        <Button variant="ghost" size="sm" asChild className="-ml-2"><Link href="/disputes"><ArrowLeft className="mr-1.5 h-4 w-4" />All disputes</Link></Button>
+        <div className="flex flex-wrap items-center gap-3">
+          <h1 className="text-2xl font-semibold tracking-tight">Return of {items.length === 1 ? items[0].name : items.length ? `${items.length} items` : "the order"}</h1>
+          <StepBadge step={c.flow.step} />
+        </div>
+        <p className="text-sm text-muted-foreground"><Link href={`/orders/${r.order.id}`} className="underline">Order {r.order.number}</Link> · asked on {fmtDate(r.created_at)} · refund {inr(c.flow.money.amount)}</p>
+      </div>
+      <div className="rounded-xl border bg-card p-5"><ReturnSteps step={c.flow.step} /></div>
+      <NextStep c={c} />
+      <DisputeFor type="refund_request" id={r.id} />
+      <BothChats c={c} />
+      <MoreDetails c={c} />
     </div>
   )
 }
