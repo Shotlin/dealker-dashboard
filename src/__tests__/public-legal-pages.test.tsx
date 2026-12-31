@@ -28,7 +28,7 @@ describe("public legal pages", () => {
     expect(screen.getByRole("heading", { name: title, level: 1 })).toBeInTheDocument()
     expect(screen.getByRole("heading", { name: section, level: 2 })).toBeInTheDocument()
     expect(screen.getByRole("region", { name: "Grievance Officer" })).toHaveTextContent(LEGAL_PLACEHOLDER)
-    expect(screen.getByText("30 November 2026")).toBeInTheDocument()
+    expect(screen.getByText(title === "Privacy Policy" ? "31 December 2026" : "30 November 2026")).toBeInTheDocument()
   })
 
   it("links to account deletion from the privacy policy and shares retention wording", () => {

@@ -12,6 +12,7 @@ const contents = [
   ["who-we-are", "Who we are"],
   ["data-we-collect", "What we collect"],
   ["how-we-use-data", "How and why we use data"],
+  ["consent", "Your consent"],
   ["sharing", "Who we share data with"],
   ["retention", "What we keep and why"],
   ["security", "Security"],
@@ -27,7 +28,7 @@ const contents = [
 export default function PrivacyPage() {
   return (
     <article>
-      <PolicyTitle title="Privacy Policy" />
+      <PolicyTitle title="Privacy Policy" date="31 December 2026" iso="2026-12-31" />
       <p>This policy covers the Dealkr website, customer app, and vendor and seller app.</p>
       <nav aria-label="On this page" className="my-6 border-l-2 border-indigo-200 bg-slate-50 px-5 py-4 print:hidden">
         <p className="font-semibold text-slate-950">On this page</p>
@@ -46,6 +47,7 @@ export default function PrivacyPage() {
           <li><strong>Addresses and location.</strong> Addresses and PIN codes you enter for delivery or pickup. If you grant device location permission, we use your location to help find your address and show available services or nearby shops.</li>
           <li><strong>Devices and uploaded files.</strong> Details you enter for selling, exchanging or repairing a device, including its model, IMEI or serial number, condition, reported problems and the photos or files you submit.</li>
           <li><strong>Orders, payments and wallet.</strong> Purchase and auction records, order and delivery details, invoices, refund status, payment method and transaction references, wallet balances and ledger entries. Razorpay processes online payments. Dealkr does not store your full card number or UPI PIN. We collect bank or UPI payout details where you choose a payout method that requires them.</li>
+          <li><strong>Selling your phone.</strong> To protect both sides, a seller is asked for a photo ID (front, and back for Aadhaar), a live selfie and the phone’s bill or invoice. The vendor assigned to buy the phone can see them.</li>
           <li><strong>Vendor verification.</strong> Business and contact details, identity and business documents you submit for KYC, tax details where applicable, and bank and payout information.</li>
           <li><strong>Support and messages.</strong> The messages, reviews, photos and attachments you submit through support or when using marketplace features.</li>
           <li><strong>Notifications, usage and diagnostics.</strong> Push notification tokens, app and device information, usage events such as searches, product views and checkout activity, and diagnostic information such as crash reports. The customer app uses Firebase Analytics and Crashlytics to understand usage, app stability and performance.</li>
@@ -54,12 +56,17 @@ export default function PrivacyPage() {
 
       <PolicySection id="how-we-use-data" title="How and why we use data">
         <p>We use your data to verify sign-in, operate the marketplace, process payments and payouts, deliver orders, handle returns, manage auctions and device requests, verify vendors and provide support. We use usage data and diagnostics to improve the service, and transaction and verification records to detect fraud, resolve disputes and meet legal obligations.</p>
-        <p>Under India’s Digital Personal Data Protection Act, 2023, we give notice of the purposes for which we process your data and ask for your consent where required. We also process data for uses permitted by law, including meeting legal obligations. You can withdraw consent by contacting us and change device permissions in settings. If a feature needs the data you choose to withhold, that feature may become unavailable. Withdrawal applies to future processing based on consent and does not affect earlier lawful processing or required recordkeeping.</p>
+        <p>Under India’s Digital Personal Data Protection Act, 2023, we give notice of the purposes for which we process your data and ask for your consent where required. We also process data for uses permitted by law, including meeting legal obligations. You can take back consent in the app or by contacting us, and change device permissions in your device settings. If a feature needs the data you choose to withhold, that feature may become unavailable. Withdrawal applies to future processing based on consent and does not affect earlier lawful processing or required recordkeeping.</p>
+      </PolicySection>
+
+      <PolicySection id="consent" title="Your consent">
+        <p>The app shows a short notice in English or Hindi and asks you to agree to these terms and this policy and to confirm that you are 18 or older. The boxes start empty. We record what you agreed to, the policy version, the language and the time.</p>
+        <p>Offers and reminders are a separate, optional choice. You can turn them off at any time in <strong>Profile → Privacy &amp; my data</strong>. Messages about your orders, payments, security and account are still sent.</p>
       </PolicySection>
 
       <PolicySection id="sharing" title="Who we share data with">
         <ul>
-          <li><strong>Sellers, vendors, repair shops and couriers.</strong> We share the contact, order or device details needed for a quote, order, repair, delivery, pickup or return. Logistics providers such as Shiprocket may receive shipping details where they handle fulfilment.</li>
+          <li><strong>Sellers, vendors, repair shops and couriers.</strong> We share the contact, order or device details needed for a quote, order, repair, delivery, pickup or return. Courier partners such as Delhivery, Shiprocket and Porter receive the name, phone number, address and parcel details needed where they carry a shipment.</li>
           <li><strong>Razorpay.</strong> Processes online payments and refunds and may process payouts where enabled.</li>
           <li><strong>Firebase and Google.</strong> Firebase provides push delivery, usage analytics and crash reporting where used. If you choose to open directions in Google Maps, the destination is passed to Google Maps.</li>
           <li><strong>Cloudinary.</strong> Hosts supported media and uploads. Certain device and verification evidence is handled through private storage.</li>
@@ -76,12 +83,12 @@ export default function PrivacyPage() {
       </PolicySection>
 
       <PolicySection id="security" title="Security">
-        <p>We use verification codes for account access, role-based access controls, and restricted links for private device evidence. We restrict access to sensitive payout and verification information to people who need it. If you suspect misuse of your account, contact support promptly.</p>
+        <p>We use one-time codes with limits on how many can be sent and tried, role-based access controls, and restricted links for private device evidence. We keep security logs to detect and investigate misuse. If a personal data breach affects you, we will tell you without delay and report it to the Data Protection Board of India and CERT-In as the law requires. We restrict access to sensitive payout and verification information to people who need it. If you suspect misuse of your account, contact support promptly.</p>
       </PolicySection>
 
       <PolicySection id="your-rights" title="Your rights and choices">
         <p>Subject to applicable law, you can ask for access to a summary of your personal data and how it is used or shared. You can ask us to correct, complete, update or erase it, withdraw consent, nominate someone to exercise your rights in the event of death or incapacity, and seek grievance redressal. You can also raise a complaint with the Data Protection Board of India where applicable, after using our grievance process.</p>
-        <p>Use your profile to update available details. For other requests, <a href="#contact">contact support</a> or the <a href="#grievance-officer">Grievance Officer</a> and describe what you need. We may verify your identity before acting on a request.</p>
+        <p>In the customer or vendor app, open <strong>Profile → Privacy &amp; my data</strong> to see a summary of your data, turn offers off, name a nominee, and send a request or complaint. You can also <a href="#contact">contact support</a> or the <a href="#grievance-officer">Grievance Officer</a>. We may verify your identity first, and we reply within 90 days at the latest.</p>
       </PolicySection>
 
       <PolicySection id="data-deletion" title="Delete your account and data">

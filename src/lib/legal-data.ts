@@ -3,6 +3,11 @@ export const LEGAL_UPDATED_ISO = "2026-11-30"
 
 export const retentionRows = [
   {
+    data: "Consent records",
+    duration: "Kept after account deletion.",
+    reason: "What you agreed to, the policy version, language and time are kept against an internal account reference as proof of consent.",
+  },
+  {
     data: "Profile, activity and sign-in data",
     duration: "Removed from the active account when deletion is confirmed.",
     reason: "We clear your name, phone, email, date of birth, profile image, saved addresses, push tokens, sessions, wishlist, cart and referral links. Account-linked activity is removed or stripped of direct identifiers.",

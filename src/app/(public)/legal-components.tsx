@@ -15,11 +15,11 @@ export function publicMetadata(title: string, description: string, path: (typeof
   }
 }
 
-export function PolicyTitle({ title }: { title: string }) {
+export function PolicyTitle({ title, date = LEGAL_UPDATED_DATE, iso = LEGAL_UPDATED_ISO }: { title: string; date?: string; iso?: string }) {
   return (
     <>
       <h1>{title}</h1>
-      <p className="text-sm text-slate-600">Last updated <time dateTime={LEGAL_UPDATED_ISO}>{LEGAL_UPDATED_DATE}</time></p>
+      <p className="text-sm text-slate-600">Last updated <time dateTime={iso}>{date}</time></p>
     </>
   )
 }

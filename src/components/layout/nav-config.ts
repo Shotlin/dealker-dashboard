@@ -96,6 +96,7 @@ export const NAV_SECTIONS: NavSection[] = [
       { label: "Seller Orders", href: "/seller-orders", icon: Package },
       { label: "Returns & Refunds", href: "/refund-requests", icon: Undo2 },
       { label: "Disputes & Complaints", href: "/disputes", icon: MessageSquareWarning },
+      { label: "Privacy Requests", href: "/privacy-requests", icon: MessageSquareWarning },
     ],
   },
   {
